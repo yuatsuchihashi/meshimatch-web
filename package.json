@@ -7,9 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run && node --test scripts/pilot-pool.node-test.mjs",
+    "test": "vitest run && node --test scripts/pilot-pool.node-test.mjs scripts/first-data-pilot.node-test.mjs",
     "pilot:validate": "node scripts/pilot-pool.mjs",
-    "pilot:import-local": "node scripts/pilot-pool.mjs --write-local"
+    "pilot:import-local": "node scripts/pilot-pool.mjs --write-local",
+    "pilot:data-preview": "node scripts/first-data-pilot.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.9.0",

@@ -1,0 +1,58 @@
+{
+  "checkedOn": "2026-11-29",
+  "timezone": "Asia/Tokyo",
+  "venues": [
+    {
+      "id": "sanrio-garden-ueno",
+      "areaId": "ueno",
+      "name": "サンリオキャラクターズ ガーデンカフェ",
+      "address": "東京都台東区上野2-14-30 パセラリゾーツ上野公園前店1F",
+      "source": "https://paselabo.pasela.co.jp/sanriocharacters-garden-cafe/",
+      "exceptionSource": "https://paselabo.pasela.co.jp/sanriocharacters-garden-cafe/topics/2026/11/26/businesshours202612/",
+      "menu": [{ "id": "standard-drink", "name": "カフェ・ジュース各種（最低価格）", "kind": "drink", "yen": 700 }],
+      "minimumDrinksPerAdult": 1,
+      "seatFeesPerTableYen": { "standard": 0, "concept": 1000 },
+      "regularSunday": { "opens": "10:00", "closes": "19:00", "foodLastOrder": "18:00", "drinkLastOrder": "18:30" }
+    },
+    {
+      "id": "dandelion-kuramae",
+      "areaId": "kuramae",
+      "name": "ダンデライオン・チョコレート ファクトリー＆カフェ蔵前",
+      "address": "東京都台東区蔵前4-14-6",
+      "source": "https://www.dandelionchocolate-jp.com/pages/factory-cafe-kuramae",
+      "menu": [
+        { "id": "mission-hot-chocolate", "name": "ミッションホットチョコレート", "kind": "drink", "yen": 950 },
+        { "id": "chocolate-brownie", "name": "チョコレートブラウニー", "kind": "food", "yen": 800 }
+      ],
+      "minimumDrinksPerAdult": null,
+      "seatFeesPerTableYen": null,
+      "regularSunday": { "opens": "10:00", "closes": "19:00", "foodLastOrder": null, "drinkLastOrder": null }
+    }
+  ],
+  "railSamples": [
+    {
+      "id": "asakusa-to-ueno",
+      "from": "浅草",
+      "to": "上野",
+      "serviceDay": "土曜・休日",
+      "service": "東京メトロ銀座線",
+      "readyAtPlatform": "17:12",
+      "departure": "17:16",
+      "typicalRideMinutes": 5,
+      "timetable": "https://www.tokyometro.jp/station/timetable/pdf/202511/G19.pdf",
+      "rideTimeSource": "https://www.tokyometro.jp/info/files/20260414_jp.pdf"
+    },
+    {
+      "id": "ueno-to-asakusa",
+      "from": "上野",
+      "to": "浅草",
+      "serviceDay": "土曜・休日",
+      "service": "東京メトロ銀座線",
+      "readyAtPlatform": "18:13",
+      "departure": "18:14",
+      "typicalRideMinutes": 5,
+      "timetable": "https://www.tokyometro.jp/station/timetable/pdf/202511/G16.pdf",
+      "rideTimeSource": "https://www.tokyometro.jp/info/files/20260414_jp.pdf"
+    }
+  ]
+}
