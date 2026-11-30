@@ -4,6 +4,7 @@ import { PhotoCard } from '@/components/v2';
 import { interiorPhotos, menuPhoto } from '@/lib/instant/discovery-photos';
 import { formatDiscoveryPrice, noiseLabels, restaurantGenreLabels, styleLabels, type DiscoveryConfig, type DiscoveryPhoto } from '@/lib/instant/discovery';
 import { uenoVenue } from '@/lib/meetup/real-cafe';
+import { uenoMealVenue } from '@/lib/meetup/real-restaurant';
 import type { ShopCandidate } from '@/lib/shop-poll';
 import css from './shop.module.css';
 
@@ -18,13 +19,15 @@ function ShopImage({ photo }: { photo: DiscoveryPhoto }) {
 
 export function ShopCard({ candidate, config, children }: { candidate: ShopCandidate; config: DiscoveryConfig; children?: ReactNode }) {
   const { shop } = candidate;
+  const mealVenue=candidate.source==='verified-pilot'?uenoMealVenue(shop.id):undefined;
   if(candidate.source==='verified-pilot')return <article className={css.panel}>
     <p className={css.note}>実店舗の試用 · 公式情報</p><h3>{shop.name}</h3><p>{candidate.groupReason}</p>
+    {mealVenue&&<p className={css.note}>{mealVenue.address} · {mealVenue.hoursLabel}</p>}
     <details className={css.menu}><summary>公式メニューの価格例</summary><ul>{shop.menus.map(m=><li key={m.name}>
       <span>{m.name}<small>{formatDiscoveryPrice(config,m.price)}</small></span>
       <a href={m.evidence.source} target="_blank" rel="noreferrer">出典</a>
     </li>)}</ul></details>
-    <a href={uenoVenue(shop.id)?.officialUrl} target="_blank" rel="noreferrer">公式店舗情報</a>{children}
+    <a href={(mealVenue??uenoVenue(shop.id))?.officialUrl} target="_blank" rel="noreferrer">公式店舗情報</a>{children}
   </article>;
   const interior = interiorPhotos(shop)[0];
   const food = shop.menus.map(menuPhoto).find(Boolean);

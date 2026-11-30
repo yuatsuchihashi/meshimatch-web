@@ -25,7 +25,10 @@ export function suggestionLink(text: string): string | undefined {
 
 export type AccessOption = { areaId: string; reason: string; shop?: string; menu?: string; worst: number | null; inboundRange: [number, number] | null };
 
-export function parseTrip(input: Record<string, unknown>): AccessTrip {
+export function parseTrip(
+  input: Record<string, unknown>,
+  validStation = (id: string) => accessStations.some(station => station.id === id),
+): AccessTrip {
   const { origin, onward, wish = '' } = input;
   let sharedShop: ShopSuggestion | undefined;
   if (input.suggestion != null) {
@@ -37,7 +40,6 @@ export function parseTrip(input: Record<string, unknown>): AccessTrip {
   }
   const suggestion = sharedShop ? { suggestion: sharedShop } : {};
   if (input.anywhere === true) return { anywhere: true, origin: '', onward: '', wish: '', ...suggestion };
-  const validStation = (id: unknown) => accessStations.some(station => station.id === id);
   if (typeof origin !== 'string' || !validStation(origin)) throw new ScheduleError('出発駅を選んでください。');
   if (typeof onward !== 'string' || !(['return', 'unknown'].includes(onward) || validStation(onward))) throw new ScheduleError('解散後の行き先を選んでください。');
   if (typeof wish !== 'string' || (wish && !accessAreas.some(area => area === wish))) throw new ScheduleError('希望の街を確認してください。');
@@ -59,8 +61,20 @@ function areaVenues(areaId: string, mode: string, partySize: number) {
   return shops.map(shop => ({ shop, menus: menusFor(config, shop, freshAnswer()) })).filter(entry => entry.menus.length);
 }
 
-export function accessShortlist(trips: AccessTrip[], mode: string | null): AccessOption[] {
+export function accessShortlist(trips: AccessTrip[], mode: string | null, catalogOnly = false): AccessOption[] {
   if (!trips.length) return [];
+  if (catalogOnly) {
+    // N02 identifies physical rail stations, not route minutes. Return all manual
+    // choices; never run legacy fixture minutes or sample restaurants here.
+    const choices=accessAreas.map((areaId,index)=>{
+      const wishes=trips.filter(t=>t.wish===areaId).length;
+      const suggestions=trips.filter(t=>t.suggestion?.areaId===areaId).length;
+      return {areaId,index,wishes,suggestions};
+    });
+    return choices.sort((a,b)=>b.wishes-a.wishes || b.suggestions-a.suggestions || a.index-b.index)
+      .map(({areaId,wishes,suggestions})=>({ areaId,worst:null,inboundRange:null,
+        reason:wishes?'参加者が希望したエリア':suggestions?'参加者からお店のおすすめがあるエリア':'幹事が選べるエリア' }));
+  }
   const travelers = trips.filter(trip => !trip.anywhere);
   const venues = accessAreas.flatMap(areaId => {
     const matches = mode ? areaVenues(areaId, mode, trips.length) : [];

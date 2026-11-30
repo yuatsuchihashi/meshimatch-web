@@ -9,6 +9,7 @@ import {
   type DiscoveryAnswer, type DiscoveryConfig,
 } from '@/lib/instant/discovery';
 import type { ShopPoll } from '@/lib/shop-poll';
+import { uenoMealGenres } from '@/lib/meetup/real-restaurant';
 import styles from '@/app/instant/instant.module.css';
 import extra from './DiscoveryFlow.module.css';
 
@@ -23,7 +24,9 @@ export function RestaurantSurvey({ draft, config, pendingArea, lastPerson, submi
 }) {
   const [step, setStep] = useState(0);
   const preferences = draft.restaurant ?? freshRestaurantPreferences();
-  const available = availableRestaurantGenres(config, draft, pendingArea?.areaIds);
+  const realMenu = config.catalog==='ueno-real';
+  const venueOptions = realMenu ? {price:restaurantVenuePreferenceLabels.price} : restaurantVenuePreferenceLabels;
+  const available = realMenu ? uenoMealGenres(config,draft) : availableRestaurantGenres(config, draft, pendingArea?.areaIds);
   const previous = restaurantGenres.filter(genre => preferences.genres.includes(genre.id) && !available.includes(genre));
   const first = firstGenres(available);
   const rest = available.filter(genre => !first.some(item => item.id === genre.id));
@@ -70,10 +73,10 @@ export function RestaurantSurvey({ draft, config, pendingArea, lastPerson, submi
       }}>料理はおまかせで進む</PillButton>
     </>}
     {step === 1 && <>
-      <SurveyChoices title="どんなお店がいい？" options={restaurantVenuePreferenceLabels}
+      <SurveyChoices title="どんなお店がいい？" options={venueOptions}
         selected={preferences.important.filter(key => Object.hasOwn(restaurantVenuePreferenceLabels, key))}
         onChange={key => onChange({ ...draft, restaurant: { ...preferences, important: toggled(preferences.important, key) } })} />
-      <p className={extra.note}>重視したいことを、いくつでも選べます。</p>
+      <p className={extra.note}>{realMenu?'実店舗の試用では、未確認の口コミ・混雑・雰囲気は比較しません。':'重視したいことを、いくつでも選べます。'}</p>
       {preferences.important.includes('noise') && <section className={extra.followup}>
         <SurveyChoices title="どんなにぎやかさがいい？" options={restaurantNoiseLabels}
           selected={preferences.noisePreferences ?? []} onChange={value => onChange({ ...draft, restaurant: {

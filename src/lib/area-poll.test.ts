@@ -6,6 +6,7 @@ import { commonAreaCandidates, parseAreaPollInput, summarizeArea, type AreaPoll 
 import { createAreaPollStore } from './area-poll-store';
 import { accessShortlist, parseTrip } from './area-access';
 import { meetingAreas } from './meeting-areas';
+import { findCatalogStations } from './station-catalog';
 import { createScheduleStore } from './schedule-store';
 
 const tokyoIds = meetingAreas.filter(area => area.cityId === 'tokyo').map(area => area.id);
@@ -341,5 +342,45 @@ describe('area coordination independent of shop selection', () => {
       expect(store.get(area.poll.id).shopPlan).toBe(plan);
       expect(store.create(payload).poll.shopPlan).toBe(plan);
     }
+  });
+});
+
+
+describe('station catalog area coordination', () => {
+  it('accepts exact IDs for both real legs and never publishes route endpoints, fixture time, or fixture shops', () => {
+    const {store}=setup();
+    const {poll,hostToken}=store.create({...input(),method:'station-catalog',expectedCount:2});
+    const origin=findCatalogStations('広尾')[0];
+    const onward=findCatalogStations('新宿').find(s=>s.name==='新宿'&&s.operator==='東京メトロ')!;
+    expect(origin.name).toBe('広尾');
+    const answer={action:'respond',responseId:'real-one',token:'private-station-answer-one',origin:origin.id,onward:onward.id,wish:'ueno'};
+    expect(()=>store.update(poll.id,{...answer,origin:'hiroo'})).toThrow('出発駅');
+    expect(()=>store.update(poll.id,{...answer,onward:'tokyo'})).toThrow('解散後');
+    const partial=store.update(poll.id,answer);
+    expect(partial.accessOptions).toEqual([]);
+    const result=store.update(poll.id,{action:'respond',responseId:'real-two',token:'private-station-answer-two',anywhere:true});
+    expect(result.method).toBe('station-catalog');
+    expect(result.accessOptions).toHaveLength(4);
+    expect(result.accessOptions?.[0]).toEqual({areaId:'ueno',reason:'参加者が希望したエリア',worst:null,inboundRange:null});
+    for(const option of result.accessOptions!) {
+      expect(option.worst).toBeNull();
+      expect(option.inboundRange).toBeNull();
+      expect(option).not.toHaveProperty('shop');
+      expect(option).not.toHaveProperty('menu');
+    }
+    const exposed=JSON.stringify(store.get(poll.id));
+    for(const secret of [origin.id,onward.id,'広尾','新宿駅','"trips"','"onward"','"origin"']) expect(exposed).not.toContain(secret);
+    expect(store.update(poll.id,{action:'confirm',token:hostToken,areaId:'kuramae'}).selectedAreaId).toBe('kuramae');
+  });
+
+  it('returns manual areas without fictional shops even if everybody picks anywhere', () => {
+    const {store}=setup();
+    const {poll}=store.create({...input(),method:'station-catalog',expectedCount:2});
+    for(const responseId of ['one','two']){
+      store.update(poll.id,{action:'respond',responseId,token:'private-answer-token-'+responseId,anywhere:true});
+    }
+    expect(store.get(poll.id).accessOptions).toEqual(['marunouchi','shinjuku','ueno','kuramae'].map(areaId=>({
+      areaId,reason:'幹事が選べるエリア',worst:null,inboundRange:null,
+    })));
   });
 });

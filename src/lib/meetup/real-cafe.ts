@@ -18,7 +18,7 @@ const stores=[
 export const uenoVenue=(id:string)=>stores.find(v=>v.id===id);
 const overrides:Record<string,[number,number]>={'2026-12-04':[990,960],'2026-12-11':[1020,990],'2026-12-16':[990,960],'2026-12-18':[1050,1020]};
 const minutes=(t:string)=>Number(t.slice(0,2))*60+Number(t.slice(3));
-function slotMinutes(option:ScheduleOption|null|undefined,timezone:string){
+export function slotMinutes(option:ScheduleOption|null|undefined,timezone:string){
   if(!option||option.period!=='custom'||!option.start||!option.end||timezone!=='Asia/Tokyo'||
     !/^2026-12-(0[1-9]|1[0-9]|2[0-3])$/.test(option.date)||
     ![option.start,option.end].every(t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t)))return null;

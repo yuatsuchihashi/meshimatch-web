@@ -1,3 +1,4 @@
+import { isCatalogStationId } from './station-catalog';
 import { planningStoreDirectory } from './planning-store-directory';
 // Local-only prototype store. Mutations contain no awaits and persist atomically
 // within the single Next.js server process. Public responses omit all edit keys.
@@ -17,10 +18,10 @@ function publicPoll(poll: StoredAreaPoll): AreaPoll {
   const { id, cityId, expectedCount, mode, scheduleId, scheduleOptionId, areaIds, responses, selectedAreaId, createdAt, updatedAt } = poll;
   const trips = Object.values(poll.trips ?? {});
   const findShop = shouldFindShop(undefined, poll);
-  const access = poll.method === 'access-demo' ? {
+  const access = poll.method ? {
     method: poll.method,
     suggestions: findShop ? trips.flatMap(trip => trip.suggestion ? [trip.suggestion] : []) : [],
-    accessOptions: poll.responses.length === expectedCount ? accessShortlist(trips, findShop ? mode : null) : [],
+    accessOptions: poll.responses.length === expectedCount ? accessShortlist(trips, findShop ? mode : null, poll.method === 'station-catalog') : [],
   } : {};
   return { ...(poll.decisionEpoch ? { decisionEpoch: poll.decisionEpoch } : {}), ...(poll.eligibleResponseIds ? { eligibleResponseIds: poll.eligibleResponseIds } : {}), ...(poll.attendanceBased ? { attendanceBased: true } : {}), ...access, shopPlan: poll.shopPlan, id, cityId, expectedCount, mode, scheduleId, scheduleOptionId, areaIds,
     responses: responses.map(response => ({ ...response, cannotAttend: response.cannotAttend === true })),
@@ -150,11 +151,11 @@ export function createAreaPollStore(directory: string, linkedSchedules = schedul
         // Hash keys also avoid special object property names supplied as IDs.
         if (existingIndex >= 0) authenticate(token, poll.responseHashes[hash(responseId)]);
         else if (poll.responses.length >= poll.expectedCount) throw new ScheduleError('予定人数分の回答がそろっています。自分の回答を編集してください。', 409);
-        const access = poll.method === 'access-demo';
+        const access = Boolean(poll.method);
         const parsed = access ? { name: textField(input.name, 'お名前', 40, false), allowedAreaIds: [], preferredAreaIds: [], cannotAttend: false } : parseAreaPollResponse(input, poll);
         if (access) {
           poll.trips ??= {};
-          poll.trips[hash(responseId)] = parseTrip(shouldFindShop(undefined, poll) ? input : { ...input, suggestion: undefined });
+          poll.trips[hash(responseId)] = parseTrip(shouldFindShop(undefined, poll) ? input : { ...input, suggestion: undefined }, poll.method === 'station-catalog' ? isCatalogStationId : undefined);
         }
         const number = existingIndex >= 0 ? existingIndex + 1 : poll.responses.length + 1;
         const response = { ...parsed, name: parsed.name || `参加者${number}`, id: responseId, updatedAt: new Date().toISOString() };
@@ -175,9 +176,9 @@ export function createAreaPollStore(directory: string, linkedSchedules = schedul
           validateSchedule(poll.scheduleId, poll.expectedCount, poll.scheduleOptionId);
           const { key } = participants(poll);
           if (poll.attendanceBased && !key) throw new ScheduleError('先に日程を決定してください。', 409);
-          const candidates = poll.method === 'access-demo' ? visible.accessOptions ?? [] : commonAreaCandidates(visible);
+          const candidates = poll.method ? visible.accessOptions ?? [] : commonAreaCandidates(visible);
           const candidate = candidates.find(candidate => candidate.areaId === input.areaId);
-          if (!candidate) throw new ScheduleError('全員が行けるエリアから決定してください。', 409);
+          if (!candidate) throw new ScheduleError(poll.method === 'station-catalog' ? '表示された候補エリアから決定してください。' : '全員が行けるエリアから決定してください。', 409);
           poll.selectedAreaId = candidate.areaId;
           poll.selectedRoster = key;
         } else throw new ScheduleError('操作を確認してください。');

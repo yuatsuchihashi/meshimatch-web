@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { request } from 'node:http';
@@ -41,10 +41,61 @@ async function start(){
   throw Error('Preview did not become ready');
 }
 async function stop(){if(!pid||pid.exitCode!==null||pid.signalCode)return;const end=once(pid,'exit');pid.kill('SIGTERM');await end;}
+async function checkRealStationFlow(){
+  const data=JSON.parse(await readFile(new URL('../data/station-master-search.n02.json',import.meta.url),'utf8'));
+  const hiroo=data.stations.find(entry=>entry[1]==='広尾'&&data.opNames[entry[2]]==='東京メトロ')?.[0];
+  const onward=data.stations.find(entry=>entry[1]==='上野'&&data.opNames[entry[2]]==='東京メトロ')?.[0];
+  assert(hiroo&&onward&&hiroo!==onward);
+  const {poll,hostToken}=await api('area-polls','POST',{cityId:'tokyo',expectedCount:2,mode:'食事',shopPlan:'adjust',method:'station-catalog'},201);
+  const path='area-polls/'+poll.id;
+  const guests=['駅テストA','駅テストB'].map(name=>({name,responseId:randomUUID(),token:randomUUID()}));
+  await api(path,'PATCH',{action:'respond',...guests[0],origin:'invalid-station-test',onward,wish:'ueno'},400);
+  await api(path,'PATCH',{action:'respond',...guests[0],origin:hiroo,onward,wish:'ueno'});
+  await api(path,'PATCH',{action:'respond',...guests[1],anywhere:true});
+  const {poll:result}=await api(path);
+  assert.equal(result.responses.length,2);
+  assert(result.accessOptions.some(x=>x.areaId==='ueno'));
+  assert(result.accessOptions.every(x=>x.inboundRange===null&&x.worst===null&&!x.shop&&!x.menu));
+  const publicJson=JSON.stringify(result);
+  for(const value of [hiroo,onward,hostToken,...guests.map(g=>g.token)])assert(!publicJson.includes(value));
+  const {poll:decided}=await api(path,'PATCH',{action:'confirm',token:hostToken,areaId:'ueno'});
+  assert.equal(decided.selectedAreaId,'ueno');
+  assert.equal((await send('/area/'+poll.id)).status,200);
+}
+async function checkRealMealFlow(){
+  const {poll,hostToken}=await api('schedules','POST',{title:'上野・実店舗 QA',shopPlan:'adjust',placePlan:'known',timezone:'Asia/Tokyo',expectedCount:2,
+    options:[{id:'meal',date:'2026-12-05',period:'custom',start:'17:00',end:'18:00'}]},201);
+  const guests=['食事テストA','食事テストB'].map(name=>({name,responseId:randomUUID(),token:randomUUID()}));
+  for(const guest of guests)await api('schedules/'+poll.id,'PATCH',{action:'respond',...guest,answers:{meal:'yes'}});
+  await api('schedules/'+poll.id,'PATCH',{action:'confirm',token:hostToken,optionId:'meal'});
+  const {poll:shop}=await api('shop-polls','POST',{scheduleId:poll.id,hostToken,
+    config:{mode:'食事',areaId:'ueno',radius:1000,partySize:2,catalog:'ueno-real'}},201);
+  const path='shop-polls/'+poll.id;
+  await Promise.all(guests.map(guest=>api(path,'PATCH',{action:'respond',...guest,contextKey:shop.contextKey,answer:{budget:'1500'}})));
+  const {poll:compared}=await api(path);
+  assert.deepEqual(compared.candidates.map(row=>row.shopId).sort(),['ootoya-ueno-koen','sushiro-ueno']);
+  assert(compared.candidates.every(x=>x.source==='verified-pilot'));
+  const {poll:confirmed}=await api(path,'PATCH',{action:'confirm',token:hostToken,contextKey:compared.contextKey,
+    shortlistVersion:compared.shortlistVersion,shopId:'ootoya-ueno-koen'});
+  assert.equal(confirmed.selectedShopId,'ootoya-ueno-koen');
+  assert.equal((await send('/shop/'+poll.id)).status,200);
+
+  const id=randomUUID();
+  const {poll:dateUnknown}=await api('shop-polls','POST',{id,hostToken:randomUUID(),
+    config:{mode:'食事',areaId:'ueno',radius:1000,partySize:2}},201);
+  assert.equal(dateUnknown.config.catalog,'ueno-real');
+  for (const guest of guests) await api('shop-polls/'+id,'PATCH',{action:'respond',...guest,
+    contextKey:dateUnknown.contextKey,answer:{budget:'1500'}});
+  const {poll:unknownResults}=await api('shop-polls/'+id);
+  assert.equal(unknownResults.candidates.length,2);
+  assert(unknownResults.candidates.every(x=>x.source==='verified-pilot'&&x.groupReason.includes('日時')));
+}
 try{
   await start();
   assert.equal((await send('/home','GET',undefined,false)).status,401);
   assert.equal((await send('/api/groups')).status,404);
+  await checkRealStationFlow();
+  await checkRealMealFlow();
   const {poll:calendar,hostToken}=await api('schedules','POST',{title:'Private beta smoke',shopPlan:'adjust',placePlan:'known',timezone:'Asia/Tokyo',expectedCount:2,
     options:[{id:'slot',date:'2026-12-12',period:'custom',start:'17:25',end:'18:45'}]},201);
   const id=calendar.id;
@@ -67,7 +118,7 @@ try{
   assert(!JSON.stringify(after).includes(hostToken));
   for(const g of guests)assert(!JSON.stringify(after).includes(g.token));
   assert(!JSON.stringify(after).includes('"budget"'));
-  console.log('Private gateway, independent simultaneous submissions, organizer permission, invitation route and restart persistence verified.');
+  console.log('Real station privacy and manual area choice, sourced Ueno food/café, private gateway, concurrent votes, organizer permission and restart persistence verified.');
 }finally{
   await stop();
   await rm(root,{recursive:true,force:true});

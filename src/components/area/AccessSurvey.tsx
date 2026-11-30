@@ -1,7 +1,8 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { accessAreas, accessStations, type AccessTrip, type ShopSuggestion } from '@/lib/area-access';
 import { meetingAreas } from '@/lib/meeting-areas';
+import type { CatalogStation } from '@/lib/station-catalog';
 import styles from './AreaPollFlow.module.css';
 import fields from './AccessSurvey.module.css';
 
@@ -18,80 +19,118 @@ function stationAliases(station: typeof accessStations[number]) {
   return [station.label, station.label.split('（')[0], station.id, readings[station.id]].map(stationTerm);
 }
 
-function StationField({ label, value, onChange }: { label: string; value: string; onChange: (id: string) => void }) {
-  const selected = accessStations.find(station => station.id === value);
-  const [query, setQuery] = useState(selected?.label ?? '');
+type StationSearch = typeof import('@/lib/station-catalog');
+type StationChoice = { id:string; name:string; operator?:string; lines?:string[] };
+function StationField({ label, value, onChange, catalog }: {
+  label: string; value: string; onChange: (id: string) => void; catalog?: StationSearch;
+}) {
+  const legacy = !catalog;
+  const legacySelected = legacy ? accessStations.find(station => station.id === value) : undefined;
+  const selected:StationChoice|undefined = catalog?.getCatalogStation(value) ?? (legacySelected && { id:legacySelected.id, name:legacySelected.label });
+  const [query, setQuery] = useState(selected?.name ?? '');
   const [expanded, setExpanded] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const composing = useRef(false);
   const resultsId = useId();
   const term = stationTerm(query);
-  const matches = accessStations.filter(station => stationAliases(station).some(alias => alias.includes(term)));
-  const showResults = expanded && !selected;
+  const matches:StationChoice[] = catalog?.findCatalogStations(query)
+    ?? accessStations.filter(station => stationAliases(station).some(alias => alias.includes(term)))
+      .map(station => ({ id:station.id, name:station.label }));
+  const showResults = expanded && !selected && (legacy || Boolean(term));
 
   function type(text: string, composition: boolean) {
     setQuery(text);
     setExpanded(true);
-    const match = !composition && accessStations.find(station => stationAliases(station).includes(stationTerm(text)));
+    const match = legacy && !composition && accessStations.find(station => stationAliases(station).includes(stationTerm(text)));
     onChange(match ? match.id : '');
   }
-  function choose(station: typeof accessStations[number]) {
-    setQuery(station.label); setExpanded(false); onChange(station.id);
+  function choose(station: StationChoice) {
+    setQuery(station.name); setExpanded(false); onChange(station.id);
+  }
+  function details(station: StationChoice | CatalogStation) {
+    return [station.operator, station.lines?.join('・')].filter(Boolean).join(' / ');
   }
   return <div className={styles.stationField}>
     <label className={styles.tripField}><span>{label}</span>
-      <span className={fields.inputWrap}><input ref={input} autoComplete="off" placeholder="駅名を入力" value={query}
-        onFocus={event => { if (selected) event.currentTarget.select(); }}
+      <span className={fields.inputWrap}><input ref={input} autoComplete="off" maxLength={80} placeholder={legacy ? "駅名を入力（例：東京）" : "駅名を入力（例：広尾）"} value={query}
+        aria-controls={showResults ? resultsId : undefined}
+        onFocus={event => { if (selected) event.currentTarget.select(); else setExpanded(true); }}
         onCompositionStart={() => { composing.current = true; }}
         onCompositionEnd={event => { composing.current = false; type(event.currentTarget.value, false); }}
         onChange={event => type(event.target.value, composing.current)}
         onKeyDown={event => {
-          if (event.key !== 'Enter' || composing.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+          if (composing.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+          if (event.key === 'Escape') { setExpanded(false); return; }
+          if (event.key !== 'Enter') return;
           event.preventDefault();
-          if (selected) { setQuery(selected.label); setExpanded(false); input.current?.blur(); }
+          if (selected) { setQuery(selected.name); setExpanded(false); input.current?.blur(); }
           else if (matches.length === 1) { choose(matches[0]); input.current?.blur(); }
+          else setExpanded(true);
         }} />
         {selected && <Check className={fields.selected} size={18} aria-label="選択済み" />}
       </span>
     </label>
-    {!query && <button className={fields.browse} type="button" aria-expanded={showResults} aria-controls={resultsId}
-      onClick={() => setExpanded(current => !current)}>対応する{accessStations.length}駅から選ぶ<ChevronDown size={14} /></button>}
-    {showResults && <div id={resultsId} className={styles.tripChips}>
-      {matches.map(station => <button type="button" key={station.id} onClick={() => choose(station)}>{station.label}</button>)}
-      {!matches.length && <div className={fields.empty} role="status">この駅は試作の対象外です。
-        <button type="button" onClick={() => { type('', false); }}>対応する駅を見る</button></div>}
+    {!!selected?.operator && <p className={fields.selectedDetails}>{details(selected)}</p>}
+    {legacy && !query && <button className={fields.browse} type="button" aria-expanded={showResults} aria-controls={showResults ? resultsId : undefined}
+      onClick={() => setExpanded(current => !current)}>サンプル駅から選ぶ<ChevronDown size={14} /></button>}
+    <span className={styles.srOnly} role="status">{showResults && matches.length ? '駅の候補：'+matches.length+'件' : ''}</span>
+    {showResults && <div id={resultsId} className={catalog ? fields.stationResults : styles.tripChips}>
+      {matches.map(station => <button type="button" key={station.id} onClick={() => choose(station)}>
+        <span>{station.name}</span>{station.operator && <small>{details(station)}</small>}
+      </button>)}
+      {!matches.length && <div className={fields.empty} role="status">
+        {catalog ? '該当する駅がありません。漢字など正式な駅名で検索してください。' : 'この駅はサンプルの対象外です。'}
+      </div>}
     </div>}
   </div>;
 }
 
-export function AccessSurvey({ trip, change, mode }: { trip: AccessTrip; change: (trip: AccessTrip) => void; mode: string | null }) {
+export function AccessSurvey({ trip, change, mode, legacy = false }: { trip: AccessTrip; change: (trip: AccessTrip) => void; mode: string | null; legacy?: boolean }) {
   const suggestion = trip.suggestion;
   const label = mode === '食事' ? 'レストラン' : 'カフェ';
   const [showOnward, setShowOnward] = useState(Boolean(trip.onward && !['return', 'unknown'].includes(trip.onward)));
   const [otherStation, setOtherStation] = useState(showOnward ? trip.onward : '');
   const previousSuggestion = useRef<ShopSuggestion | undefined>(suggestion);
   const routeSelected = trip.anywhere === false || (!trip.anywhere && Boolean(trip.origin));
+  const [catalog, setCatalog] = useState<StationSearch>();
+  const [catalogError, setCatalogError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (legacy || !routeSelected || catalog) return;
+    let disposed = false;
+    import('@/lib/station-catalog').then(value => { if (!disposed) setCatalog(value); },
+      () => { if (!disposed) setCatalogError(true); });
+    return () => { disposed = true; };
+  }, [legacy, routeSelected, retry, catalog]);
   return <>
     <fieldset className={fields.routeChoices}>
       <legend className={styles.srOnly}>集まる場所の希望</legend>
       <label><input type="radio" name="areaPreference" checked={trip.anywhere === true}
         onChange={() => change({ ...trip, anywhere: true })} /><span><strong>どこでも大丈夫</strong><small>場所はみんなに合わせる</small></span></label>
       <label><input type="radio" name="areaPreference" checked={routeSelected}
-        onChange={() => change({ ...trip, anywhere: false, onward: showOnward ? otherStation : trip.onward || 'unknown' })} /><span><strong>行きやすい場所がいい</strong><small>出発駅や帰り道から候補を探す</small></span></label>
+        onChange={() => change({ ...trip, anywhere: false, onward: showOnward ? otherStation : trip.onward || 'unknown' })} /><span><strong>行きやすい場所がいい</strong><small>{legacy ? '出発駅や帰り道から候補を探す' : '出発駅や解散後の行き先を伝える'}</small></span></label>
     </fieldset>
-    {routeSelected && <>
-    <StationField label="当日、どこから来る？" value={trip.origin} onChange={origin => change({ ...trip, origin })} />
+    {routeSelected && !legacy && !catalog && <p role="status">{catalogError
+      ? <>駅データを読み込めませんでした。<button type="button" onClick={() => { setCatalogError(false); setRetry(x=>x+1); }}>もう一度読み込む</button></>
+      : '駅データを読み込み中…'}</p>}
+    {routeSelected && (legacy || catalog) && <>
+    <StationField catalog={catalog} label="当日、どこから来る？" value={trip.origin} onChange={origin => change({ ...trip, origin })} />
     <fieldset className={styles.choicesField}><legend className={fields.legend}>解散後の行き先 <small>任意</small></legend>
       <div className={styles.tripChips}>
         {[['return', '出発駅に戻る'], ['unknown', 'まだ未定'], ['station', '別の駅へ']].map(([id, title]) =>
           <button type="button" key={id} aria-pressed={id === 'station' ? showOnward : trip.onward === id}
             onClick={() => { setShowOnward(id === 'station'); change({ ...trip, onward: id === 'station' ? otherStation : id }); }}>{title}</button>)}
       </div>
-      {showOnward && <StationField label="解散後の駅" value={trip.onward} onChange={onward => {
+      {showOnward && <StationField catalog={catalog} label="解散後の駅" value={trip.onward} onChange={onward => {
         setOtherStation(onward); change({ ...trip, onward });
       }} />}
     </fieldset>
-    <p className={fields.privacy}>行き帰りの駅はほかの参加者に公開されません。</p></>}
+    <p className={fields.privacy}>行き帰りの駅はほかの参加者に公開されません。{!legacy && ' 現在、この画面では移動時間を計算しません。'}</p>
+    {catalog && <p className={fields.privacy}>駅データ：<a href={catalog.stationDataSource.url} target="_blank" rel="noopener noreferrer">国土交通省 国土数値情報（鉄道）</a>を加工（2025年12月時点・CC BY 4.0）。</p>}</>}
+    {routeSelected && !legacy && <fieldset className={styles.choicesField}><legend className={fields.legend}>希望のエリア <small>任意</small></legend>
+      <div className={styles.tripChips}>{accessAreas.map(id => <button key={id} type="button" aria-pressed={trip.wish === id}
+        onClick={() => change({ ...trip, wish: trip.wish === id ? '' : id })}>{meetingAreas.find(area => area.id === id)?.label}</button>)}</div>
+      <p className={styles.help}>エリア候補の並びに反映されます。幹事が最後に決められます。</p></fieldset>}
     {mode && <label className={styles.recommendCheck}><input type="checkbox" checked={Boolean(suggestion)}
       onChange={event => {
         if (suggestion) previousSuggestion.current = suggestion;

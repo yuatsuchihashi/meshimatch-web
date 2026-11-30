@@ -15,7 +15,7 @@ export interface AreaPoll {
   decisionEpoch?: number;
   attendanceBased?: boolean;
   eligibleResponseIds?: string[];
-  method?: 'access-demo';
+  method?: 'access-demo' | 'station-catalog';
   accessOptions?: AccessOption[];
   suggestions?: ShopSuggestion[];
   id: string;
@@ -53,8 +53,8 @@ export function parseAreaPollInput(value: unknown): Pick<AreaPoll, 'cityId' | 'e
     throw new ScheduleError('日程調整IDを確認してください。');
   }
   const shopPlan = parseShopPlan(input.shopPlan);
-  if (input.method !== undefined && (input.method !== 'access-demo' || input.cityId !== 'tokyo')) throw new ScheduleError('この都市では利用できない調整方法です。');
-  if (input.method === 'access-demo') return { shopPlan, cityId: 'tokyo', expectedCount: Number(input.expectedCount), mode: input.mode, areaIds: [...accessAreas], scheduleId, method: 'access-demo' };
+  if (input.method !== undefined && ((input.method !== 'access-demo' && input.method !== 'station-catalog') || input.cityId !== 'tokyo')) throw new ScheduleError('この都市では利用できない調整方法です。');
+  if (input.method === 'access-demo' || input.method === 'station-catalog') return { shopPlan, cityId: 'tokyo', expectedCount: Number(input.expectedCount), mode: input.mode, areaIds: [...accessAreas], scheduleId, method: input.method };
   const areaIds = meetingAreas.filter(area => area.cityId === input.cityId).map(area => area.id);
   if (!areaIds.length) throw new ScheduleError('この都市には調整できるエリアがありません。');
   return { shopPlan, cityId: input.cityId, expectedCount: Number(input.expectedCount), mode: input.mode, scheduleId, areaIds };

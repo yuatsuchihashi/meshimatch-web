@@ -20,6 +20,13 @@ node scripts/meetup-beta-smoke.mjs
 
 実機試験の起動時は `MESHIMATCH_BETA_ORIGIN`（HTTPS origin）、`MESHIMATCH_BETA_DATA_DIR`（作業ツリー外）、`MESHIMATCH_BETA_PASSWORD`（安全な入力経路から環境変数に設定）を与え、`npm run beta:start`。ポートは必要なら `MESHIMATCH_BETA_GATEWAY_PORT` と `MESHIMATCH_BETA_NEXT_PORT` で指定する。クライアントの実IPやトークンをログに保存しない設定を選ぶ。
 
+ベータ稼働中の検証は、ビルド・起動の両方で `NEXT_DIST_DIR=.next-private-beta-candidate` を指定し、別のループバックポートと空のデータディレクトリを使う。既存のビルドを上書きしない。候補版の検証後にだけ外部向けゲートを切り替え、既存のベータデータは維持する。同じデータディレクトリで新旧プロセスを同時に起動しない。
+
+```sh
+env MESHIMATCH_LOCAL_MODE=1 NEXT_PUBLIC_MESHIMATCH_LOCAL_MODE=1 GOOGLE_PLACES_LIVE=0 NEXT_DIST_DIR=.next-private-beta-candidate npm run build
+env NEXT_DIST_DIR=.next-private-beta-candidate SMOKE_PORT=4351 node scripts/meetup-beta-smoke.mjs
+```
+
 ## 実機2台の受入手順
 
 1. 別々のスマホ・ブラウザで HTTPS の招待リンクを開く。未認証ではテスト用パスワードの画面（401）が出る。正しいパスワードなら元の招待に戻り、同じブラウザでは最大12時間は別の招待でも再入力が不要。新しいブラウザやアプリ内ブラウザでは最初に1回だけ入力する。
@@ -27,3 +34,8 @@ node scripts/meetup-beta-smoke.mjs
 3. 参加者2台が同じ招待URLに仮名で別々に回答。各自 ¥1,000 のドリンクで3候補を確認する。
 4. 幹事がみはしを確定。2台で同じ結果に戻り、日付・時刻・上野本店の住所と地図リンクを確認。参加者端末に幹事用操作や他者の予算・回答・トークンが見えないことを確認。
 5. 端末の再読込と試験サーバー再起動でも結果が一致。認証の撤収とテストデータ削除まで完了して終了。
+
+## 実データの確認
+
+- 新しい東京の場所アンケートで「行きやすい場所がいい」を選択し、出発駅に「広尾」、解散後に「上野」の東京メトロを選ぶ。国土交通省の駅データから候補を表示する。駅名・事業者・路線は検索用で、乗換や所要時間を推定しない。候補エリアの並びは任意の希望・おすすめに基づく。過去のサンプルアンケートは保存済み回答のため変更しない。
+- 上野・レストランを選び、日本時間の例として 2026-12-05 の 17:00〜18:00、2人、予算各1,500円、食事制限なしで確認する。候補は [大戸屋 上野公園店](https://store.ootoya.com/detail/27302/) と [スシロー 上野店](https://www.akindo-sushiro.co.jp/shop/detail.php?id=1975)。確定後に住所・地図・公式情報を確認する。営業時間は掲載情報であり、当日の営業・空席・注文可否は保証しない。

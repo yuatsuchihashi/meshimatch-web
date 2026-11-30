@@ -9,6 +9,7 @@ import { areas, modes, nearbyShops, type DiscoveryConfig } from '@/lib/instant/d
 import { meetingAreas, meetingCities, type MeetingCityId } from '@/lib/meeting-areas';
 import { dateLabel, periodLabel, timezoneLabel, type PlacePlan, type ShopPlan, type SchedulePoll } from '@/lib/schedule';
 import { eligibleUenoSlot } from '@/lib/meetup/real-cafe';
+import { eligibleUenoMealSlot } from '@/lib/meetup/real-restaurant';
 import { createShopInvitation } from './shop-invitation';
 import type { AreaPoll } from '@/lib/area-poll';
 import { areaCredentialsKey, areaErrorMessage, areaRequest } from './area-client';
@@ -49,6 +50,8 @@ export function AreaSetup({ config, onChange, onLegacyStart, scheduledPoll, area
   const [realCafe,setRealCafe]=useState(false);
   const canTryReal = areaMode === 'known' && !areaPoll && !legacyShop && config.areaId === 'ueno' && config.mode === 'カフェ・軽食' && eligibleUenoSlot(scheduled,scheduledPoll?.timezone??'');
 
+  const realMeal = areaMode === 'known' && !areaPoll && !legacyShop && config.areaId === 'ueno' && config.mode === '食事';
+
   function choose(key: 'day' | 'place' | 'shop', value: ShopPlan) {
     const url = new URL(window.location.href);
     url.searchParams.set(key, value);
@@ -71,7 +74,7 @@ export function AreaSetup({ config, onChange, onLegacyStart, scheduledPoll, area
     creatingShop.current = true;
     setBusy(true); setError('');
     try {
-      const id = await createShopInvitation(canTryReal&&realCafe?{...config,catalog:'ueno-real'}:config, scheduledPoll?.id);
+      const id = await createShopInvitation(realMeal||(canTryReal&&realCafe)?{...config,catalog:'ueno-real'}:config, scheduledPoll?.id);
       router.replace('/shop/' + encodeURIComponent(id));
     } catch (error) {
       setError(error instanceof TypeError ? '通信できませんでした。もう一度お試しください。' : areaErrorMessage(error));
@@ -85,7 +88,7 @@ export function AreaSetup({ config, onChange, onLegacyStart, scheduledPoll, area
       localStorage.setItem('meshimatch_area_storage_check', '1'); localStorage.removeItem('meshimatch_area_storage_check');
       const scheduleHostToken = scheduledPoll?.placePlan === 'adjust'
         ? JSON.parse(localStorage.getItem(`meshimatch_schedule_v1_${scheduledPoll.id}`) ?? '{}').hostToken : undefined;
-      const data = await areaRequest('/api/area-polls', { cityId, shopPlan: shopMode, attendanceBased: scheduledPoll?.placePlan === 'adjust', method: cityId === 'tokyo' ? 'access-demo' : undefined, expectedCount: config.partySize, mode: config.mode, scheduleHostToken, scheduleId: scheduledPoll?.id ?? null });
+      const data = await areaRequest('/api/area-polls', { cityId, shopPlan: shopMode, attendanceBased: scheduledPoll?.placePlan === 'adjust', method: cityId === 'tokyo' ? 'station-catalog' : undefined, expectedCount: config.partySize, mode: config.mode, scheduleHostToken, scheduleId: scheduledPoll?.id ?? null });
       const key = areaCredentialsKey(data.poll.id);
       const previous = JSON.parse(localStorage.getItem(key) ?? '{"responses":[]}');
       localStorage.setItem(key, JSON.stringify({ ...previous, hostToken: data.hostToken }));
@@ -145,11 +148,14 @@ export function AreaSetup({ config, onChange, onLegacyStart, scheduledPoll, area
         {modes.map(mode => <button key={mode} type="button" aria-pressed={config.mode === mode}
           className={`${base.answerChip} ${shared.choice} ${config.mode === mode ? base.answerChipSelected : ''}`} onClick={() => onChange({ ...config, mode })}>{mode === '食事' ? 'レストラン' : mode}</button>)}
       </div></fieldset>}
+      {realMeal && <p className={styles.hint}>{!scheduled ? '上野の実店舗から選びます。日時の入力がないため、集合時に営業しているかはご確認ください。' : eligibleUenoMealSlot(scheduled,scheduledPoll?.timezone??'')
+        ? '上野で確認できた実店舗から選びます。希望に合う実店舗がなければ架空のお店は表示しません。'
+        : '実店舗の試用には、日本時間で12月1〜23日、開始と終了が指定された時間枠が必要です。対象外では実店舗の候補は表示されません。'}</p>}
       {canTryReal && <label className={styles.hint}><input type="checkbox" checked={realCafe} onChange={event=>setRealCafe(event.target.checked)}/> 上野の実店舗で試す（カフェ3軒）</label>}
       {areaMode === 'known' ? <p className={styles.hint}>{legacyShop ? 'この端末で1人ずつ回答します。' : 'リンクを送ると、各自の端末から好きなタイミングで回答できます。'}</p>
         : <p className={styles.hint}>{areaHint}</p>}
       {error && <p className={shared.error} role="alert">{error}</p>}
-      <PillButton variant="cta" disabled={busy || loadingContext || areaMode === 'known' && !shops.length}
+      <PillButton variant="cta" disabled={busy || loadingContext || areaMode === 'known' && !realMeal && !shops.length}
         onClick={areaMode === 'known' ? (legacyShop ? onLegacyStart : () => void startSharedShop()) : () => void createPoll()}>
         {busy ? '作成中…' : loadingContext ? '設定を確認中…' : areaMode === 'known' ? (legacyShop ? 'お店のアンケートを始める' : 'お店のアンケートを作る') : combinedSurvey ? 'アンケートを作成する' : '場所のアンケートを作成する'}
       </PillButton>

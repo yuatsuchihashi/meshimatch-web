@@ -41,8 +41,8 @@ export function parseShopConfig(value: unknown, attendeeCount?: number): Discove
   if (attendeeCount === undefined && typeof partySize !== 'number') throw new ScheduleError('参加人数を入力してください。');
   const size = attendeeCount ?? Number(partySize);
   ensurePartySize(size);
-  if (catalog !== undefined && (catalog !== 'ueno-real' || areaId !== 'ueno' || mode !== 'カフェ・軽食' || attendeeCount === undefined)) {
-    throw new ScheduleError('実店舗の試用は、日程が決まった上野のカフェに限ります。');
+  if (catalog !== undefined && (catalog !== 'ueno-real' || areaId !== 'ueno' || !['カフェ・軽食','食事'].includes(mode) || (mode === 'カフェ・軽食' && attendeeCount === undefined))) {
+    throw new ScheduleError('実店舗の試用は上野のレストランと、日程が決まった上野のカフェに限ります。');
   }
   return { areaId, radius, mode, partySize: size, ...(catalog === 'ueno-real' ? {catalog} : {}) };
 }
@@ -125,7 +125,7 @@ export function areaContext(area: AreaPoll): SurveyContext {
   const previousKey = digest(JSON.stringify(['area', area.id, area.decisionEpoch ?? 0, config, rosterKey(attendees)]));
   return { id: area.id, source: 'area', scheduleId: null, areaPollId: area.id, dateOption: null, timezone: '',
     title: (meetingAreas.find(item => item.id === area.selectedAreaId)?.label ?? '') + 'で' + area.mode,
-    config, participants: participants(attendees), suggestions: area.suggestions ?? [],
+    config: area.method === 'station-catalog' && areaId === 'ueno' && area.mode === '食事' ? {...config,catalog:'ueno-real'} : config, participants: participants(attendees), suggestions: area.suggestions ?? [],
     contextKey: area.shopPlan === 'adjust' ? preferenceRoundKey(area) : previousKey, legacyContextKey: previousKey,
     createdAt: area.createdAt };
 }
@@ -145,10 +145,12 @@ export function linkedContext(schedule: SchedulePoll, area: AreaPoll): SurveyCon
     throw new ScheduleError('当日の参加者が変わりました。集合エリアを確認してください。', 409);
   }
   const config = { areaId, radius: defaultDiscoveryConfig.radius, mode: area.mode, partySize: attendees.length };
+  const realConfig:DiscoveryConfig = area.method === 'station-catalog' && areaId === 'ueno' && area.mode === '食事'
+    ? { ...config,catalog:'ueno-real' } : config;
   // The existing linked poll key must stay stable for ballots created before other sources existed.
   const contextKey = digest(JSON.stringify([schedule.id, dateOption, schedule.decisionEpoch ?? 0,
-    area.id, area.decisionEpoch ?? 0, config, roster]));
-  return { id: area.id, scheduleId: schedule.id, areaPollId: area.id, title: schedule.title, timezone: schedule.timezone, dateOption, config,
+    area.id, area.decisionEpoch ?? 0, realConfig, roster]));
+  return { id: area.id, scheduleId: schedule.id, areaPollId: area.id, title: schedule.title, timezone: schedule.timezone, dateOption, config:realConfig,
     contextKey: early ? preferenceRoundKey(area, schedule) : contextKey, legacyContextKey: contextKey,
     participants: participants(attendees), suggestions: area.attendanceBased ? area.suggestions ?? [] : [] };
 }

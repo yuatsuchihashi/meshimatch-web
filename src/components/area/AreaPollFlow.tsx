@@ -99,7 +99,7 @@ function AreaPollSession({ id, view, person }: AreaView) {
     void refresh().then(latest => {
       if (!active || !latest) return;
       const fresh = (): AreaCredential => ({ id: crypto.randomUUID(), token: crypto.randomUUID(),
-        name: !preview && !remembered.responses.length && latest.method !== 'access-demo' ? readDeviceName() : '' });
+        name: !preview && !remembered.responses.length && !latest.method ? readDeviceName() : '' });
       if (preview) { setEditing(fresh()); return; }
       if (view === 'results' || latest.selectedAreaId || (remembered.hostToken && view !== 'answer')) return;
       const linked = datePerson(latest, person);
@@ -130,7 +130,7 @@ function AreaPollSession({ id, view, person }: AreaView) {
     const linked = datePerson(latest);
     if (!credential && latest.attendanceBased && !linked) return;
     const active: AreaCredential = credential ?? linked ?? { id: crypto.randomUUID(), token: crypto.randomUUID(),
-      name: !preview && !credentials.responses.length && latest.method !== 'access-demo' ? readDeviceName() : '' };
+      name: !preview && !credentials.responses.length && !latest.method ? readDeviceName() : '' };
     const response = latest.responses.find(response => response.id === active.id);
     setTrip(active.trip ? { anywhere: false, ...active.trip } : emptyTrip);
     setAllowed(response?.allowedAreaIds ?? []); setPreferred(response?.preferredAreaIds ?? []);
@@ -145,7 +145,8 @@ function AreaPollSession({ id, view, person }: AreaView) {
     event.preventDefault(); if (!editing || preview) return;
     setBusy(true); setError('');
     try {
-      const submittedTrip = poll?.method ? parseTrip(shouldFindShop(schedule, poll) ? trip : { ...trip, suggestion: undefined }) : undefined;
+      const validateStation = poll?.method === 'station-catalog' && !trip.anywhere ? (await import('@/lib/station-catalog')).isCatalogStationId : undefined;
+      const submittedTrip = poll?.method ? parseTrip(shouldFindShop(schedule, poll) ? trip : { ...trip, suggestion: undefined }, validateStation) : undefined;
       const remembered = { ...credentials, responses: [...credentials.responses.filter(item => item.id !== editing.id), { ...editing, name: name.trim(), trip: submittedTrip }] };
       localStorage.setItem(areaCredentialsKey(id), JSON.stringify(remembered));
       setCredentials(remembered);
@@ -189,7 +190,8 @@ function AreaPollSession({ id, view, person }: AreaView) {
   </div></main>;
   if (!poll) return frame(<section className={styles.panel}>{error ? <><p className={styles.error} role="alert">{error}</p><PillButton onClick={() => void refresh()}>もう一度読み込む</PillButton></> : <p role="status">エリア調整を読み込み中…</p>}</section>);
 
-  const access = poll.method === 'access-demo';
+  const access = Boolean(poll.method);
+  const catalogOnly = poll.method === 'station-catalog';
   const city = meetingCities[poll.cityId as MeetingCityId]?.label ?? poll.cityId;
   const options = meetingAreas.filter(area => poll.areaIds.includes(area.id));
   const candidates = commonAreaCandidates(poll);
@@ -249,7 +251,7 @@ function AreaPollSession({ id, view, person }: AreaView) {
     {checkingSchedule && <p className={styles.help} role="status">日程を確認しています…</p>}
 
     {editing && (!selected || preview) && (!scheduleChanged || preview) && access ? <form className={`${styles.panel} ${styles.survey}`} onSubmit={save}>
-      <AccessSurvey mode={findShop ? poll.mode : null} trip={trip} change={setTrip} />
+      <AccessSurvey mode={findShop ? poll.mode : null} trip={trip} change={setTrip} legacy={!catalogOnly} />
       {preview ? previewNext : <div className={styles.formActions}><PillButton variant="ghost" disabled={busy} onClick={() => setEditing(null)}>回答状況を見る</PillButton><PillButton type="submit" disabled={blocked || (!trip.anywhere && (!trip.origin || !trip.onward)) || Boolean(findShop && trip.suggestion && !trip.suggestion.text.trim())}>{submitLabel}</PillButton></div>}
     </form> : editing && (!selected || preview) && (!scheduleChanged || preview) ? <form className={`${styles.panel} ${styles.survey}`} onSubmit={event => { if (step === 1) { event.preventDefault(); if (allowed.length || cannotAttend) setStep(2); } else void save(event); }}>
       <ol className={styles.steps}><li className={step === 1 ? styles.activeStep : ''}><span>1</span>行けるエリア</li><li className={step === 2 ? styles.activeStep : ''}><span>2</span>希望の場所</li></ol>
@@ -309,7 +311,7 @@ function AreaPollSession({ id, view, person }: AreaView) {
           {pendingDate && (currentCredential || complete || hostCanDecideDate) && <Link className={hostCanDecideDate || !dateAnsweredHere ? styles.primaryLink : guest.inlineLink} href={dateHref}>{scheduleAction}<ArrowRight size={16}/></Link>}
         </section>}
         {complete && pendingDate && !pendingRoster && !host && <Link className={guest.inlineLink} href={dateHref}><CalendarDays size={16} />{scheduleAction}<ArrowRight size={15} /></Link>}
-        {complete && !pendingRoster && (access ? <section className={styles.candidates} aria-label="エリアの比較"><p className={guest.resultHelp}>{!hasTravel && poll.accessOptions?.length ? '全員が「どこでも大丈夫」と回答しました。幹事が集まる街を選べます。' : host ? (findShop ? '移動時間とお店を見比べて、集まる街を選んでください。' : 'みんなの移動時間を見比べて、集まる街を選んでください。') : '全員の回答がそろいました。幹事が街を選ぶと、ここに表示されます。'}</p>
+        {complete && !pendingRoster && (access ? <section className={styles.candidates} aria-label="エリアの比較"><p className={guest.resultHelp}>{catalogOnly ? (host ? '希望やおすすめを参考に、集まるエリアを選んでください。ここでは移動時間を計算しません。' : '全員の回答がそろいました。幹事がエリアを選ぶと、ここに表示されます。') : !hasTravel && poll.accessOptions?.length ? '全員が「どこでも大丈夫」と回答しました。幹事が集まる街を選べます。' : host ? (findShop ? '移動時間とお店を見比べて、集まる街を選んでください。' : 'みんなの移動時間を見比べて、集まる街を選んでください。') : '全員の回答がそろいました。幹事が街を選ぶと、ここに表示されます。'}</p>
             {hasTravel && localResponses.length > 1 && <label className={styles.tripField}>自分の移動時間を見る<select value={viewer} onChange={e => setViewer(e.target.value)}><option value="">参加者を選ぶ</option>{localResponses.filter(p => p.trip && !p.trip.anywhere).map(p => <option key={p.id} value={p.id}>{poll.responses.find(r => r.id === p.id)?.name}</option>)}</select></label>}
             <AccessCards options={poll.accessOptions ?? []} suggestions={poll.suggestions ?? []} trip={personalTrip}
               canConfirm={Boolean(credentials.hostToken)} disabled={blocked} confirm={areaId => void manage('confirm', areaId)} /></section>
@@ -357,6 +359,6 @@ function AreaPollSession({ id, view, person }: AreaView) {
         <p className={styles.help}>移動時間の自動計算ではなく、本人が回答した「行けるエリア」をもとに集計しています。</p>
       </section>}
     </>}
-    {access && <p className={guest.demo}>{findShop ? '東京版サンプル · 移動時間と店舗データは架空です。' : '東京版サンプル · 移動時間は架空です。'}</p>}
+    {access && !catalogOnly && <p className={guest.demo}>{findShop ? '東京版サンプル · 移動時間と店舗データは架空です。' : '東京版サンプル · 移動時間は架空です。'}</p>}
   </>);
 }

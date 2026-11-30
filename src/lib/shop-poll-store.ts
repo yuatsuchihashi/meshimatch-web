@@ -1,5 +1,6 @@
 import { planningStoreDirectory } from './planning-store-directory';
 import { eligibleUenoSlot, uenoCafeCandidates } from './meetup/real-cafe';
+import { uenoMealCandidates } from './meetup/real-restaurant';
 // Local-mode mutations are synchronous and atomically persisted within this server process.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -106,7 +107,8 @@ export function createShopPollStore(directory: string, schedules = scheduleStore
     const participants = roster.map(({id, name}) => ({id, name, answered: Boolean(stored.answers[digest(id)])}));
     const candidates = !context.pendingArea && participants.length === context.config.partySize && participants.every(person => person.answered)
       ? (context.config.catalog === 'ueno-real'
-        ? uenoCafeCandidates(context.config, participants.map(person => stored.answers[digest(person.id)]), context.dateOption, context.timezone)
+        ? (context.config.mode === '食事' ? uenoMealCandidates : uenoCafeCandidates)(context.config,
+          participants.map(person => stored.answers[digest(person.id)]), context.dateOption, context.timezone)
         : shopShortlist(context.config, participants.map(person => stored.answers[digest(person.id)]), context.suggestions))
       : [];
     return { ...context, participants, candidates, selectedShopId: stored.selectedShopId,
@@ -138,15 +140,21 @@ export function createShopPollStore(directory: string, schedules = scheduleStore
       throw new ScheduleError('この集まりはすでに作成されています。', 409);
     }
     const count = schedule ? confirmedSchedule(schedule).attendees.length : undefined;
-    const config = parseShopConfig(input.config, count);
+    const parsed = parseShopConfig(input.config, count);
+    const saved = readFile<ShopSetup>(setupDir, id);
+    // Existing meal surveys keep their catalog and config key when reopened.
+    const {areaId, radius, mode, partySize} = parsed;
+    const baseConfig = {areaId, radius, mode, partySize};
+    const catalog = parsed.areaId==='ueno' && parsed.mode==='食事'
+      ? (saved ? saved.config.catalog : 'ueno-real') : parsed.catalog;
+    const config:typeof parsed = catalog ? {...baseConfig,catalog} : baseConfig;
     const option = schedule?.options.find(item => item.id === schedule.selectedOptionId);
-    if(config.catalog==='ueno-real' && !eligibleUenoSlot(option,schedule?.timezone??'')) {
+    if(config.catalog==='ueno-real' && config.mode==='カフェ・軽食' && !eligibleUenoSlot(option,schedule?.timezone??'')) {
       throw new ScheduleError('実店舗試用には、対象日・営業時間内の開始と終了時刻が必要です。');
     }
     const title = schedule?.title || textField(input.title, '集まりの名前', 80, false)
       || (config.mode === '食事' ? 'みんなのレストラン選び' : 'みんなのカフェ選び');
     const source = schedule ? 'schedule' : 'standalone';
-    const saved = readFile<ShopSetup>(setupDir, id);
     if (saved) {
       if (!schedule) authenticate(hostToken, saved.hostHash);
       // Party size follows the newly confirmed schedule roster.
