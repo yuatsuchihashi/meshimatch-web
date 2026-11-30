@@ -26,7 +26,7 @@ async function saveCard(invite:MeetupInvitation){
     if(row){line(row,150,y,size,weight,color);y+=size*1.28}
     return y;
   };
-  line('MESHI  /  MATCH',150,158,26,800,'#923e25');
+  line(invite.sample?'MESHI  /  MATCH  ·  サンプル':'MESHI  /  MATCH',150,158,26,800,'#923e25');
   line('集 合 の お 知 ら せ',150,271,57,850,'#322116');
   ctx.strokeStyle='#d4a585';ctx.beginPath();ctx.moveTo(150,322);ctx.lineTo(930,322);ctx.stroke();
   line('WHEN  /  日時',150,393,24,800,'#923e25');
@@ -35,7 +35,7 @@ async function saveCard(invite:MeetupInvitation){
   line('WHERE  /  場所',150,638,24,800,'#923e25');
   const afterName=wrap(invite.name,698,44,850,'#322116');
   wrap(invite.place,afterName+7,35,500,'#514135');
-  line(invite.count+'人で集合予定  /  予約状況は幹事に確認',150,968,35,650,'#923e25');
+  line(invite.count+'人で集合予定  /  '+(invite.sample?'実際の集合には使えません':'予約状況は幹事に確認'),150,968,35,650,'#923e25');
   const png=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('PNG unavailable')),'image/png'));
   const url=URL.createObjectURL(png);
   const a=document.createElement('a');
@@ -43,7 +43,7 @@ async function saveCard(invite:MeetupInvitation){
   window.setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
-export function InvitationCard({invite,previewPath,recipient=false}:{invite:MeetupInvitation;previewPath?:string|null;recipient?:boolean}){
+export function InvitationCard({invite,previewPath,recipient=false,embedded=false}:{invite:MeetupInvitation;previewPath?:string|null;recipient?:boolean;embedded?:boolean}){
   const [status,setStatus]=useState('');
   async function copy(){
     try {await navigator.clipboard.writeText(invite.text);setStatus('共有文をコピーしました。');}
@@ -55,30 +55,30 @@ export function InvitationCard({invite,previewPath,recipient=false}:{invite:Meet
   }
   return <>
     <section className={s.invitation} aria-label="集合の招待カード">
-      <p>MESHI / MATCH</p>
-      {recipient?<h1>集合のお知らせ</h1>:<h2>集合のお知らせ</h2>}
+      <p>MESHI / MATCH {invite.sample&&'· サンプル'}</p>
+      {recipient&&!embedded?<h1>集合のお知らせ</h1>:<h2>集合のお知らせ</h2>}
       <dl>
         <dt>日時</dt><dd>{invite.date} <strong>{invite.timeLabel}</strong></dd>
         <dt>場所</dt><dd><strong>{invite.name}</strong>{invite.place&&<span>{invite.place}</span>}</dd>
       </dl>
-      <p>{invite.count}人で集合予定 · 予約状況は幹事に確認</p>
+      <p>{invite.count}人で集合予定 · {invite.sample?'実際の集合には使えません':'予約状況は幹事に確認'}</p>
     </section>
-    <div className={s.buttons}>
-      <a className={s.primary} href={invite.mapUrl} target="_blank" rel="noreferrer">Google マップを開く</a>
+    {(invite.mapUrl||invite.officialUrl||(!recipient&&invite.reservationUrl))&&<div className={s.buttons}>
+      {invite.mapUrl&&<a className={s.primary} href={invite.mapUrl} target="_blank" rel="noreferrer">Google マップを開く</a>}
       {invite.officialUrl&&<a className={s.secondaryLink} href={invite.officialUrl} target="_blank" rel="noreferrer">公式サイトを開く</a>}
       {!recipient&&invite.reservationUrl&&<a className={s.secondaryLink} href={invite.reservationUrl} target="_blank" rel="noreferrer">予約ページを開く</a>}
-    </div>
-    {!recipient&&!invite.reservationUrl&&<p className={s.small}>オンライン予約のリンクは未確認です。店舗情報は公式サイトでご確認ください。</p>}
-    {recipient?<p className={s.small}>この招待状は作成時点の案内です。変更がないかは幹事に確認してください。</p>:<>
+    </div>}
+    {!recipient&&!invite.sample&&!invite.reservationUrl&&<p className={s.small}>オンライン予約のリンクは未確認です。店舗情報は公式サイトでご確認ください。</p>}
+    {recipient?(invite.sample?null:<p className={s.small}>この招待状は作成時点の案内です。変更がないかは幹事に確認してください。</p>):<>
     {previewPath&&<div className={s.preview}>
       <a href={previewPath} target="_blank" rel="noreferrer">受け取る側の画面をプレビュー</a>
       <p className={s.small}>プレビューはこのMac専用です。友だちに送るなら、地図付きの共有文がおすすめです。</p>
     </div>}
     <div className={s.buttons}>
-      <button type="button" onClick={copy}>地図付きの共有文をコピー</button>
+      <button type="button" onClick={copy}>{invite.mapUrl?'地図付きの共有文をコピー':'サンプルの共有文をコピー'}</button>
       <button type="button" onClick={download}>招待カードを画像で保存</button>
     </div>
-    <details><summary>共有文を見る</summary><textarea aria-label="地図付きの共有文" rows={6} readOnly value={invite.text}/></details>
+    <details><summary>共有文を見る</summary><textarea aria-label={invite.mapUrl?'地図付きの共有文':'サンプルの共有文'} rows={6} readOnly value={invite.text}/></details>
     <p className={s.small} role="status">{status}</p>
     </>}
   </>;

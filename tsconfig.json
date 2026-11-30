@@ -46,7 +46,9 @@
     ".next-meetup-recipient/types/**/*.ts",
     ".next-meetup-recipient/dev/types/**/*.ts",
     ".next-meetup-group/types/**/*.ts",
-    ".next-meetup-group/dev/types/**/*.ts"
+    ".next-meetup-group/dev/types/**/*.ts",
+    ".next-meetup-entry/types/**/*.ts",
+    ".next-meetup-entry/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

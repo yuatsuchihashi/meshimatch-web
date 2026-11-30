@@ -37,7 +37,10 @@ export function meetupInvitation(id:string,name:string,time:string,count:number)
   ].filter(Boolean).join('\n');
   return {name,date,timeLabel,count,place,mapUrl,text,officialUrl:details?.officialUrl,reservationUrl:details?.reservationUrl};
 }
-export type MeetupInvitation=ReturnType<typeof meetupInvitation>;
+export type MeetupInvitation={
+  name:string;date:string;timeLabel:string;count:number;place:string;text:string;
+  mapUrl?:string;officialUrl?:string;reservationUrl?:string;sample?:boolean;
+};
 
 // A frozen pilot invitation. Fragments are not sent in HTTP requests, and
 // venue details come from the catalog rather than arbitrary URL values.

@@ -76,7 +76,6 @@ export function LocalHome({ signedIn }: { signedIn: boolean }) {
   return <main className={styles.screen}><div className={styles.shell}>
     <header className={styles.top}><span className={styles.brand}>meshimatch</span>{signedIn && <Link href="/home?view=account">アカウントの集まり</Link>}</header>
     <div className={styles.heading}><h1>自分の集まり</h1><Link className={styles.create} href="/instant"><Plus size={17}/>集まりを作る</Link></div>
-    <p><Link className={styles.action} href="/meetup">集合するお店を決める（上野・浅草・蔵前）<ArrowRight size={15}/></Link></p>
     {failed && <div className={styles.warning} role="status">一部の集まりを読み込めませんでした。<button type="button" onClick={reload}>もう一度読み込む</button></div>}
     {!entries && !failed && <p role="status">集まりを読み込み中…</p>}
     {entries && !entries.length && !failed && <section className={styles.empty}>
@@ -85,5 +84,6 @@ export function LocalHome({ signedIn }: { signedIn: boolean }) {
     </section>}
     {!!entries?.length && <ul className={styles.list}>{entries.slice(0, visible).map(entry => <EventRow key={entry.id} entry={entry}/>)}</ul>}
     {entries && entries.length > visible && <button className={styles.more} type="button" onClick={() => setVisible(value => value + 8)}>ほかの集まりを見る</button>}
+    <details><summary>開発中のデモ</summary><p><Link className={styles.action} href="/meetup">店舗比較・招待状の試用版<ArrowRight size={15}/></Link></p></details>
   </div></main>;
 }

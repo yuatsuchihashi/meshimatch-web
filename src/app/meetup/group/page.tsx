@@ -17,10 +17,11 @@ export default async function GroupStart({searchParams}:{searchParams:Promise<{e
     <form className={s.panel} action={startGroup}>
       <label>集合時刻（12月5日・日本時間）<input name="time" type="time" min={FIRST_MEETING} max={LAST_MEETING} defaultValue="17:00" required/></label>
       <label>参加人数（自分も含む）<select name="count" defaultValue="3">{[2,3,4,5,6,7,8].map(n=><option key={n} value={n}>{n}人</option>)}</select></label>
-      <fieldset className={s.extras}><legend>全員の必須条件（任意）</legend>
+      <details><summary>お店に必要な条件がある場合だけ設定</summary>
+      <fieldset className={s.extras}><legend>グループの条件（任意）</legend>
         <label><input type="checkbox" name="together"/> 全員が同じテーブルに座れる</label>
         <label><input type="checkbox" name="kids"/> キッズメニューがある</label>
-      </fieldset>
+      </fieldset></details>
       {error&&<p role="alert">集合時刻と人数を確認してください。</p>}
       <button className={s.primary}>回答リンクを作る</button>
     </form>

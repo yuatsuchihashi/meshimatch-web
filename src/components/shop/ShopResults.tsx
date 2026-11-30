@@ -3,6 +3,9 @@
 import { useState } from 'react';
 import { Check, RotateCcw } from 'lucide-react';
 import { suggestionLink } from '@/lib/area-access';
+import { InvitationCard } from '@/app/meetup/invitation-card';
+import inviteCss from '@/app/meetup/meetup.module.css';
+import { sharedShopInvitation } from '@/lib/meetup/shared-shop-invitation';
 import type { ShopPoll } from '@/lib/shop-poll';
 import { errorText, requestShopPoll } from './shop-client';
 import { ShopCard } from './ShopCard';
@@ -15,6 +18,7 @@ export function ShopResults({ poll, hostToken, onUpdate, refresh }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const selected = poll.candidates.find(candidate => candidate.shopId === poll.selectedShopId);
+  const invite = sharedShopInvitation(poll);
   async function decide(action: 'confirm' | 'reopen', shopId?: string) {
     if (!hostToken || busy) return;
     setBusy(true);
@@ -36,6 +40,9 @@ export function ShopResults({ poll, hostToken, onUpdate, refresh }: {
     {error && <p role="alert" className={css.error}>{error}</p>}
     {selected ? <>
       <h2><Check size={21}/> 集合するお店</h2>
+      {invite && <div className={inviteCss.page+' '+inviteCss.embedded}><div className={inviteCss.panel}>
+        <InvitationCard key={selected.shopId} invite={invite} recipient={!hostToken} embedded/>
+      </div></div>}
       <ShopCard candidate={selected} config={poll.config}/>
       {hostToken && (confirming === 'reopen' ? confirmation('お店の決定を取り消し、もう一度候補を選べるようにしますか？', 'reopen')
         : <button type="button" className={css.textButton} onClick={() => setConfirming('reopen')}><RotateCcw size={15}/> お店を選び直す</button>)}

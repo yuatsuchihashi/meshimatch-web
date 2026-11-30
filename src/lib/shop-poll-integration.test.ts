@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET, PATCH } from '@/app/api/shop-polls/[id]/route';
 import { createAreaPollStore } from './area-poll-store';
+import { sharedShopInvitation } from './meetup/shared-shop-invitation';
 import { freshAnswer, freshRestaurantPreferences } from './instant/discovery';
 import { createScheduleStore } from './schedule-store';
 import { createShopPollStore, shopPollStore } from './shop-poll-store';
@@ -117,6 +118,7 @@ describe('restaurant survey across linked date, area and shop stores', () => {
     expect(shops.get(id).candidates).toHaveLength(0);
     const { poll } = submit(5);
     expect(poll.candidates.length).toBeGreaterThan(0);
+    expect(sharedShopInvitation(poll)).toBeNull();
     expect(poll.candidates.length).toBeLessThanOrEqual(3);
     const confirm = { action: 'confirm', contextKey, shortlistVersion: poll.shortlistVersion, token: dateToken, shopId: poll.candidates[0].shopId };
     expect(() => shops.update(id, { ...confirm, token: member(1).token })).toThrow();
@@ -127,11 +129,21 @@ describe('restaurant survey across linked date, area and shop stores', () => {
     const chosen = revised.candidates[0].shopId;
     const closed = shops.update(id, { ...confirm, shortlistVersion: revised.shortlistVersion, shopId: chosen }).poll;
     expect(stores().shops.get(id).selectedShopId).toBe(chosen);
+    const invite=sharedShopInvitation(closed)!;
+    expect(invite).toMatchObject({sample:true,name:closed.candidates.find(x=>x.shopId===chosen)?.shop.name,count:5,timeLabel:'夜（日本時間）'});
+    expect(invite.date).toContain('2099/11/27');
+    expect(invite.text).toContain('実際の集合には使えません');
+    expect(invite).not.toHaveProperty('mapUrl');
+    expect(invite).not.toHaveProperty('reservationUrl');
+    const unknownTime=sharedShopInvitation({...closed,dateOption:{id:'x',date:'2099-11-28',period:'anytime'}})!;
+    expect(unknownTime.timeLabel).toBe('時刻は未定');
+    expect(sharedShopInvitation({...closed,dateOption:null})?.date).toBe('日付は未定');
     expect(() => submit(2)).toThrow();
     const undo = { action: 'reopen', contextKey, shortlistVersion: closed.shortlistVersion, token: dateToken };
     expect(() => shops.update(id, { ...undo, token: member(2).token })).toThrow();
     const reopened = shops.update(id, undo).poll;
     expect(reopened.selectedShopId).toBeNull();
+    expect(sharedShopInvitation(reopened)).toBeNull();
     expect(reopened.participants.filter(person => person.answered)).toHaveLength(5);
   });
 

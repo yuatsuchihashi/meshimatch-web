@@ -37,7 +37,7 @@ describe('sessionless invitation preview',()=>{
     expect(first?.text).toContain('2026年12月5日（土） 17:05 集合（日本時間）');
     expect(first?.place).toBe('東京都台東区蔵前4-14-6');
     expect(first?.text).not.toMatch(/E09|E11|drink|together|127\.0\.0\.1/);
-    expect(new URL(first!.mapUrl).searchParams.get('query')).toContain('蔵前4-14-6');
+    expect(new URL(first!.mapUrl!).searchParams.get('query')).toContain('蔵前4-14-6');
     const next=receiveMeetupInvite(hash(meetupInvitePreviewPath('sanrio-garden-ueno','18:10',5)));
     expect(next?.timeLabel).toBe('18:10 集合（日本時間）');
     expect(next?.count).toBe(5);
