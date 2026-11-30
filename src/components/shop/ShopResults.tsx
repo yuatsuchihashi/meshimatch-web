@@ -49,7 +49,7 @@ export function ShopResults({ poll, hostToken, onUpdate, refresh }: {
     </> : <>
       <h2>みんなのお店候補</h2>
       {poll.candidates.length > 0 ? <>
-        <p className={css.sub}>{hostToken ? '写真とメニューを見比べて、集まるお店を選んでください。' : '幹事がお店を決めると、ここに表示されます。'}</p>
+        <p className={css.sub}>{hostToken ? (poll.config.catalog==='ueno-real' && poll.config.mode==='食事' ? 'メニューと公式情報を見比べて、集まるお店を選んでください。' : '写真とメニューを見比べて、集まるお店を選んでください。') : '幹事がお店を決めると、ここに表示されます。'}</p>
         <div className={css.cards}>{poll.candidates.map(candidate => <ShopCard key={candidate.shopId} candidate={candidate} config={poll.config}>
           {hostToken && (confirming === candidate.shopId ? confirmation(`${candidate.shop.name}に決めますか？`, 'confirm', candidate.shopId)
             : <button type="button" className={css.select} disabled={busy} onClick={() => setConfirming(candidate.shopId)}>このお店にする</button>)}
