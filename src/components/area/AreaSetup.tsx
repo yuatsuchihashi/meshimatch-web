@@ -145,7 +145,7 @@ export function AreaSetup({ config, onChange, onLegacyStart, scheduledPoll, area
         {modes.map(mode => <button key={mode} type="button" aria-pressed={config.mode === mode}
           className={`${base.answerChip} ${shared.choice} ${config.mode === mode ? base.answerChipSelected : ''}`} onClick={() => onChange({ ...config, mode })}>{mode === '食事' ? 'レストラン' : mode}</button>)}
       </div></fieldset>}
-      {canTryReal && <label className={styles.hint}><input type="checkbox" checked={realCafe} onChange={event=>setRealCafe(event.target.checked)}/> 上野の実店舗で試す（1店・ドリンクのみ）</label>}
+      {canTryReal && <label className={styles.hint}><input type="checkbox" checked={realCafe} onChange={event=>setRealCafe(event.target.checked)}/> 上野の実店舗で試す（カフェ3軒）</label>}
       {areaMode === 'known' ? <p className={styles.hint}>{legacyShop ? 'この端末で1人ずつ回答します。' : 'リンクを送ると、各自の端末から好きなタイミングで回答できます。'}</p>
         : <p className={styles.hint}>{areaHint}</p>}
       {error && <p className={shared.error} role="alert">{error}</p>}
