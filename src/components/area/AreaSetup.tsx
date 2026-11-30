@@ -8,6 +8,7 @@ import { PillButton } from '@/components/v2';
 import { areas, modes, nearbyShops, type DiscoveryConfig } from '@/lib/instant/discovery';
 import { meetingAreas, meetingCities, type MeetingCityId } from '@/lib/meeting-areas';
 import { dateLabel, periodLabel, timezoneLabel, type PlacePlan, type ShopPlan, type SchedulePoll } from '@/lib/schedule';
+import { eligibleUenoSlot } from '@/lib/meetup/real-cafe';
 import { createShopInvitation } from './shop-invitation';
 import type { AreaPoll } from '@/lib/area-poll';
 import { areaCredentialsKey, areaErrorMessage, areaRequest } from './area-client';
@@ -45,6 +46,8 @@ export function AreaSetup({ config, onChange, onLegacyStart, scheduledPoll, area
   const cityId = chosenCity ?? meetingAreas.find(area => area.discoveryAreaId === config.areaId)?.cityId ?? 'tokyo';
   const scheduled = scheduledPoll?.options.find(option => option.id === scheduledPoll.selectedOptionId);
   const shops = nearbyShops(config);
+  const [realCafe,setRealCafe]=useState(false);
+  const canTryReal = areaMode === 'known' && !areaPoll && !legacyShop && config.areaId === 'ueno' && config.mode === 'カフェ・軽食' && eligibleUenoSlot(scheduled,scheduledPoll?.timezone??'');
 
   function choose(key: 'day' | 'place' | 'shop', value: ShopPlan) {
     const url = new URL(window.location.href);
@@ -68,7 +71,7 @@ export function AreaSetup({ config, onChange, onLegacyStart, scheduledPoll, area
     creatingShop.current = true;
     setBusy(true); setError('');
     try {
-      const id = await createShopInvitation(config, scheduledPoll?.id);
+      const id = await createShopInvitation(canTryReal&&realCafe?{...config,catalog:'ueno-real'}:config, scheduledPoll?.id);
       router.replace('/shop/' + encodeURIComponent(id));
     } catch (error) {
       setError(error instanceof TypeError ? '通信できませんでした。もう一度お試しください。' : areaErrorMessage(error));
@@ -142,6 +145,7 @@ export function AreaSetup({ config, onChange, onLegacyStart, scheduledPoll, area
         {modes.map(mode => <button key={mode} type="button" aria-pressed={config.mode === mode}
           className={`${base.answerChip} ${shared.choice} ${config.mode === mode ? base.answerChipSelected : ''}`} onClick={() => onChange({ ...config, mode })}>{mode === '食事' ? 'レストラン' : mode}</button>)}
       </div></fieldset>}
+      {canTryReal && <label className={styles.hint}><input type="checkbox" checked={realCafe} onChange={event=>setRealCafe(event.target.checked)}/> 上野の実店舗で試す（1店・ドリンクのみ）</label>}
       {areaMode === 'known' ? <p className={styles.hint}>{legacyShop ? 'この端末で1人ずつ回答します。' : 'リンクを送ると、各自の端末から好きなタイミングで回答できます。'}</p>
         : <p className={styles.hint}>{areaHint}</p>}
       {error && <p className={shared.error} role="alert">{error}</p>}

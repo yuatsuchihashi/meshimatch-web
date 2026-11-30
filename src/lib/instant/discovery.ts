@@ -59,6 +59,7 @@ export interface DiscoveryShop {
   drinkRequired?: boolean;
 }
 export interface DiscoveryConfig {
+  catalog?: 'ueno-real';
   areaId: string;
   radius: number;
   mode: string;

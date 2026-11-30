@@ -17,6 +17,10 @@ function ShopImage({ photo }: { photo: DiscoveryPhoto }) {
 
 export function ShopCard({ candidate, config, children }: { candidate: ShopCandidate; config: DiscoveryConfig; children?: ReactNode }) {
   const { shop } = candidate;
+  if(candidate.source==='verified-pilot')return <article className={css.panel}>
+    <p className={css.note}>実店舗の試用 · 公式情報</p><h3>{shop.name}</h3><p>{candidate.groupReason}</p>
+    <a href={shop.menus[0].evidence.source} target="_blank" rel="noreferrer">公式の料金・営業時間を見る</a>{children}
+  </article>;
   const interior = interiorPhotos(shop)[0];
   const food = shop.menus.map(menuPhoto).find(Boolean);
   const hero = config.mode === '食事' ? food ?? interior : interior ?? food;

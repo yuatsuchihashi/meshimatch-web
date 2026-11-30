@@ -55,11 +55,11 @@ export function ShopResults({ poll, hostToken, onUpdate, refresh }: {
             : <button type="button" className={css.select} disabled={busy} onClick={() => setConfirming(candidate.shopId)}>このお店にする</button>)}
         </ShopCard>)}</div>
       </> : <div className={css.panel}><h3>今の条件に合うお店がありません</h3>
-        <p>このエリアのサンプル店舗では、全員の必須条件に合う候補が見つかりませんでした。</p>
+        <p>{poll.config.catalog==='ueno-real'?'この試用範囲で、全員が利用できると確認できる候補はありません。':'このエリアのサンプル店舗では、全員の必須条件に合う候補が見つかりませんでした。'}</p>
         <p>入力を確かめたい方は、自分の回答を見直せます。</p>
       </div>}
     </>}
-    {poll.candidates.length > 0 && <p className={css.note}>この試作のお店・メニュー・口コミはサンプルです。写真はイメージです。</p>}
+    {poll.config.catalog!=='ueno-real' && poll.candidates.length > 0 && <p className={css.note}>この試作のお店・メニュー・口コミはサンプルです。写真はイメージです。</p>}
     {!!poll.suggestions.length && <details className={css.suggestions}><summary>参加者が紹介したお店（{poll.suggestions.length}件）</summary>
       <p className={css.note}>リンク先のメニューや予算はお店のページで確認できます。</p>
       <ul>{poll.suggestions.map((item, i) => {

@@ -32,7 +32,7 @@ function ensurePartySize(partySize: number) {
 }
 
 export function parseShopConfig(value: unknown, attendeeCount?: number): DiscoveryConfig {
-  const { areaId, radius, mode, partySize } = record(value);
+  const { areaId, radius, mode, partySize, catalog } = record(value);
   if (typeof areaId !== 'string' || !Object.hasOwn(discoveryAreas, areaId) || !meetingAreas.some(area => area.discoveryAreaId === areaId)) {
     throw new ScheduleError('集合エリアを選んでください。');
   }
@@ -41,7 +41,10 @@ export function parseShopConfig(value: unknown, attendeeCount?: number): Discove
   if (attendeeCount === undefined && typeof partySize !== 'number') throw new ScheduleError('参加人数を入力してください。');
   const size = attendeeCount ?? Number(partySize);
   ensurePartySize(size);
-  return { areaId, radius, mode, partySize: size };
+  if (catalog !== undefined && (catalog !== 'ueno-real' || areaId !== 'ueno' || mode !== 'カフェ・軽食' || attendeeCount === undefined)) {
+    throw new ScheduleError('実店舗の試用は、日程が決まった上野のカフェに限ります。');
+  }
+  return { areaId, radius, mode, partySize: size, ...(catalog === 'ueno-real' ? {catalog} : {}) };
 }
 
 function rosterKey(people: {id: string}[]) { return people.map(person => person.id).sort(); }

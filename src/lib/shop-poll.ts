@@ -14,6 +14,7 @@ export interface ShopCandidate {
   shopId: string;
   shop: DiscoveryShop;
   recommended: boolean;
+  source?: 'verified-pilot';
   groupReason: string;
 }
 

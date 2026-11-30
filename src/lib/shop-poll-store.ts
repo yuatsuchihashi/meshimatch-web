@@ -1,3 +1,4 @@
+import { eligibleUenoSlot, uenoCafeCandidates } from './meetup/real-cafe';
 // Local-mode mutations are synchronous and atomically persisted within this server process.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -103,7 +104,9 @@ export function createShopPollStore(directory: string, schedules = scheduleStore
     const roster = context.source === 'standalone' ? (stored.members ?? []) : context.participants;
     const participants = roster.map(({id, name}) => ({id, name, answered: Boolean(stored.answers[digest(id)])}));
     const candidates = !context.pendingArea && participants.length === context.config.partySize && participants.every(person => person.answered)
-      ? shopShortlist(context.config, participants.map(person => stored.answers[digest(person.id)]), context.suggestions)
+      ? (context.config.catalog === 'ueno-real'
+        ? uenoCafeCandidates(context.config, participants.map(person => stored.answers[digest(person.id)]), context.dateOption, context.timezone)
+        : shopShortlist(context.config, participants.map(person => stored.answers[digest(person.id)]), context.suggestions))
       : [];
     return { ...context, participants, candidates, selectedShopId: stored.selectedShopId,
       updatedAt: stored.updatedAt ?? context.createdAt, shortlistVersion: digest((legacyContextKey ?? context.contextKey) + ':' + stored.revision) };
@@ -135,6 +138,10 @@ export function createShopPollStore(directory: string, schedules = scheduleStore
     }
     const count = schedule ? confirmedSchedule(schedule).attendees.length : undefined;
     const config = parseShopConfig(input.config, count);
+    const option = schedule?.options.find(item => item.id === schedule.selectedOptionId);
+    if(config.catalog==='ueno-real' && !eligibleUenoSlot(option,schedule?.timezone??'')) {
+      throw new ScheduleError('実店舗試用には、対象日・営業時間内の開始と終了時刻が必要です。');
+    }
     const title = schedule?.title || textField(input.title, '集まりの名前', 80, false)
       || (config.mode === '食事' ? 'みんなのレストラン選び' : 'みんなのカフェ選び');
     const source = schedule ? 'schedule' : 'standalone';
