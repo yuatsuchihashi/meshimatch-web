@@ -1,3 +1,4 @@
+import { planningStoreDirectory } from './planning-store-directory';
 // Local prototype persistence. One process, synchronous read/modify/atomic rename.
 // Auth capabilities stay on the server; invitees receive only the public poll.
 import fs from 'node:fs';
@@ -148,4 +149,4 @@ export function createScheduleStore(directory: string) {
     },
   };
 }
-export const scheduleStore = createScheduleStore(path.join(process.cwd(), '.localdb', 'schedules'));
+export const scheduleStore = createScheduleStore(planningStoreDirectory('schedules'));

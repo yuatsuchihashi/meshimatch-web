@@ -1,3 +1,4 @@
+import { planningStoreDirectory } from './planning-store-directory';
 // Local-only prototype store. Mutations contain no awaits and persist atomically
 // within the single Next.js server process. Public responses omit all edit keys.
 import { accessShortlist, parseTrip, type AccessTrip } from './area-access';
@@ -189,4 +190,4 @@ export function createAreaPollStore(directory: string, linkedSchedules = schedul
   };
 }
 
-export const areaPollStore = createAreaPollStore(path.join(process.cwd(), '.localdb', 'area-polls'));
+export const areaPollStore = createAreaPollStore(planningStoreDirectory('area-polls'));

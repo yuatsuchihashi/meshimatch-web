@@ -1,3 +1,4 @@
+import { planningStoreDirectory } from './planning-store-directory';
 import { eligibleUenoSlot, uenoCafeCandidates } from './meetup/real-cafe';
 // Local-mode mutations are synchronous and atomically persisted within this server process.
 import crypto from 'node:crypto';
@@ -215,4 +216,4 @@ export function createShopPollStore(directory: string, schedules = scheduleStore
   };
 }
 
-export const shopPollStore = createShopPollStore(path.join(process.cwd(), '.localdb', 'shop-polls'));
+export const shopPollStore = createShopPollStore(planningStoreDirectory('shop-polls'));

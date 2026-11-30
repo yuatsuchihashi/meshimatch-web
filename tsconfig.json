@@ -52,7 +52,9 @@
     ".next-meetup-real/types/**/*.ts",
     ".next-meetup-real/dev/types/**/*.ts",
     ".next-meetup-three/types/**/*.ts",
-    ".next-meetup-three/dev/types/**/*.ts"
+    ".next-meetup-three/dev/types/**/*.ts",
+    ".next-private-beta/types/**/*.ts",
+    ".next-private-beta/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
