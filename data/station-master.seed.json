@@ -1,0 +1,79 @@
+{
+  "verifiedOn": "2026-11-30",
+  "operators": [
+    {
+      "id": "tokyo-metro",
+      "nameJa": "東京メトロ"
+    },
+    {
+      "id": "toei",
+      "nameJa": "都営地下鉄"
+    }
+  ],
+  "lines": [
+    {
+      "id": "tokyo-metro:ginza",
+      "operatorId": "tokyo-metro",
+      "nameJa": "銀座線",
+      "sourceUrl": "https://www.tokyometro.jp/station/line_ginza/index.html"
+    },
+    {
+      "id": "toei:asakusa",
+      "operatorId": "toei",
+      "nameJa": "浅草線",
+      "sourceUrl": "https://www.kotsu.metro.tokyo.jp/subway/asakusa/index.html"
+    }
+  ],
+  "stations": [
+    {
+      "id": "tokyo-metro:ueno",
+      "operatorId": "tokyo-metro",
+      "nameJa": "上野",
+      "nameEn": "Ueno"
+    },
+    {
+      "id": "tokyo-metro:asakusa",
+      "operatorId": "tokyo-metro",
+      "nameJa": "浅草",
+      "nameEn": "Asakusa"
+    },
+    {
+      "id": "toei:kuramae",
+      "operatorId": "toei",
+      "nameJa": "蔵前",
+      "nameEn": "Kuramae"
+    },
+    {
+      "id": "toei:asakusa",
+      "operatorId": "toei",
+      "nameJa": "浅草",
+      "nameEn": "Asakusa"
+    }
+  ],
+  "stationLines": [
+    {
+      "stationId": "tokyo-metro:ueno",
+      "operatorId": "tokyo-metro",
+      "lineId": "tokyo-metro:ginza",
+      "code": "G16"
+    },
+    {
+      "stationId": "tokyo-metro:asakusa",
+      "operatorId": "tokyo-metro",
+      "lineId": "tokyo-metro:ginza",
+      "code": "G19"
+    },
+    {
+      "stationId": "toei:kuramae",
+      "operatorId": "toei",
+      "lineId": "toei:asakusa",
+      "code": "A17"
+    },
+    {
+      "stationId": "toei:asakusa",
+      "operatorId": "toei",
+      "lineId": "toei:asakusa",
+      "code": "A18"
+    }
+  ]
+}
