@@ -31,3 +31,15 @@
 .steps li[aria-current=step] {background:#fbe8d8;border-color:#bf9b86;font-weight:850}
 .verifyCard {border-top:1px solid #ead7ca;padding:12px 0 4px;display:grid;gap:5px}
 .verifyCard button {justify-self:start}
+.stepNav {position:sticky;top:0;z-index:5;background:#fffaf5;border-bottom:1px solid #eeddd0;padding:8px 0;gap:8px}
+.page .stepNav .back {font-size:.94rem;display:inline-block;padding:8px 12px;border:1px solid #bf9b86;background:white;border-radius:10px;white-space:nowrap;color:#793319;text-decoration:none}
+.page h1 {scroll-margin-top:74px}
+.page .secondaryLink {display:inline-flex;border:1px solid #bf9b86;border-radius:10px;padding:8px 13px;min-height:40px;align-items:center;background:white;color:#793319;font-weight:800;text-decoration:none}
+.invitation {background:#fffaf0;border:6px solid #f2d1b9;outline:1px solid #b76d4a;outline-offset:-12px;padding:25px;display:grid;gap:10px;color:#322116;min-width:0}
+.invitation > p {font-size:.8rem;font-weight:800;color:#923e25}
+.invitation h2 {font-size:1.5rem;letter-spacing:.04em}
+.invitation dl {display:grid;gap:6px}
+.invitation dt {font-size:.79rem;font-weight:800;color:#923e25}
+.invitation dd {margin:0 0 6px;overflow-wrap:anywhere}
+.invitation dd span {display:block;font-size:.85rem}
+.panel textarea {display:block;width:100%;resize:vertical;border:1px solid #bf9b86;border-radius:10px;padding:8px;margin-top:6px;background:white;overflow-wrap:anywhere;font:inherit}

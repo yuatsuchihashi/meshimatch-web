@@ -40,7 +40,9 @@
     ".next-build/types/**/*.ts",
     ".next-build/dev/types/**/*.ts",
     ".next-confirm-final/types/**/*.ts",
-    ".next-confirm-final/dev/types/**/*.ts"
+    ".next-confirm-final/dev/types/**/*.ts",
+    ".next-meetup-invite/types/**/*.ts",
+    ".next-meetup-invite/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
