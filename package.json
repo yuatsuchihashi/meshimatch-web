@@ -15,7 +15,8 @@
     "station-master:list": "node scripts/station-master.mjs list",
     "station-master:import-n02": "node scripts/station-master-n02.mjs",
     "restaurant-master:setup": "node scripts/restaurant-master.mjs setup",
-    "restaurant-master:list": "node scripts/restaurant-master.mjs list"
+    "restaurant-master:list": "node scripts/restaurant-master.mjs list",
+    "restaurant-master:compare": "node scripts/restaurant-pilot-compare.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.9.0",

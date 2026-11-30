@@ -1,0 +1,60 @@
+[
+  {
+    "venue": "sanrio-garden-ueno",
+    "source": "https://paselabo.pasela.co.jp/sanriocharacters-garden-cafe/",
+    "checkedOn": "2026-11-30",
+    "note": "公式のアクセス・よくある質問・席の案内。設備や座席の有無は、利用枠・空席・総席数を示さない。",
+    "features": {
+      "children_admitted": true,
+      "baby_food_admitted": true,
+      "child_tableware_available": true,
+      "has_counter_seating": true,
+      "has_table_seating": true,
+      "has_private_room": true
+    },
+    "access": [
+      {
+        "stationId": "tokyo-metro:ueno",
+        "exit": "C6",
+        "walkMinutes": 1
+      }
+    ]
+  },
+  {
+    "venue": "dandelion-kuramae",
+    "source": "https://www.kotsu.metro.tokyo.jp/pickup_information/magazine/fureai/web/thema/2026-02/",
+    "checkedOn": "2026-11-30",
+    "note": "東京都交通局2026年2月掲載。A0・A3は浅草線側。出口から店舗までの掲載目安で、構内移動や段差なしを示さない。",
+    "access": [
+      {
+        "stationId": "toei:kuramae",
+        "exit": "A0",
+        "walkMinutes": 3
+      },
+      {
+        "stationId": "toei:kuramae",
+        "exit": "A3",
+        "walkMinutes": 3
+      }
+    ]
+  },
+  {
+    "venue": "sanrio-garden-ueno",
+    "source": "https://paselabo.pasela.co.jp/sanriocharacters-garden-cafe/topics/2026/09/14/pricerevision/",
+    "checkedOn": "2026-11-30",
+    "note": "公式グランドメニュー価格改定のお知らせでキッズメニューを確認。",
+    "features": {
+      "kids_menu_available": true
+    }
+  },
+  {
+    "venue": "dandelion-kuramae",
+    "source": "https://prtimes.jp/main/html/rd/p/000000052.000033144.html",
+    "checkedOn": "2026-11-30",
+    "note": "店舗運営会社の改装発表。2階のカウンター席・ソファ席。",
+    "features": {
+      "has_counter_seating": true,
+      "has_sofa_seating": true
+    }
+  }
+]

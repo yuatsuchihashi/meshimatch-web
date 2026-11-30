@@ -3,8 +3,10 @@ import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
 import { setupStationMaster } from './station-master.mjs';
+import { applyPilotFacts } from './restaurant-pilot-facts.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+export const restaurantMasterDbPath = resolve(root,'.localdb/restaurant-master-pg');
 const read = (f) => readFile(resolve(root,f),'utf8');
 const legacyFiles = ['schema.sql','006_restaurants_gazetteer.sql','014_manual_restaurants.sql',
   '017_restaurant_opening_hours_metadata.sql','024_pilot_restaurant_contact.sql'];
@@ -58,6 +60,7 @@ export async function setupRestaurantMaster(db) {
     }
     await record(tx,versions.current);
   });
+  await applyPilotFacts(db);
 }
 
 export async function restaurantMasterSummary(db) {
@@ -74,7 +77,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const action = process.argv[2] ?? 'setup';
   if (!['setup','list'].includes(action) || process.argv.length>3) throw new Error('Expected setup or list');
   await mkdir(resolve(root,'.localdb'),{recursive:true});
-  const db = new PGlite(resolve(root,'.localdb/restaurant-master-pg'));
+  const db = new PGlite(restaurantMasterDbPath);
   try {
     if (action === 'setup') await setupRestaurantMaster(db);
     console.table(await restaurantMasterSummary(db));
