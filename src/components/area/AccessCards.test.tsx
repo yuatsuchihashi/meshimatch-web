@@ -29,3 +29,11 @@ describe('real rail candidate cards', () => {
     expect(html).toContain('手動で選べます');
   });
 });
+
+it('only offers confirmation for enabled individual rail cards',()=>{
+  const options=[rail,{...rail,areaId:'jiyugaoka-demo-id',stationLabel:'自由が丘'}];
+  const html=renderToStaticMarkup(<AccessCards options={options} suggestions={[]}
+    canConfirm={id=>id==='jiyugaoka-demo-id'} disabled={false} confirm={()=>{}}/>);
+  expect(html).toContain('自由が丘に決める');
+  expect(html).not.toContain('代々木上原駅に決める');
+});

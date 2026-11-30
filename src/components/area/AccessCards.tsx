@@ -5,7 +5,7 @@ import styles from './AccessCards.module.css';
 
 export function AccessCards({ options, suggestions, trip, canConfirm, disabled, confirm }: {
   options: AccessOption[]; suggestions: ShopSuggestion[]; trip?: AccessTrip;
-  canConfirm: boolean; disabled: boolean; confirm: (areaId: string) => void;
+  canConfirm: boolean | ((areaId: string) => boolean); disabled: boolean; confirm: (areaId: string) => void;
 }) {
   return <>
     <div className={styles.grid}>{options.map(option => {
@@ -31,7 +31,7 @@ export function AccessCards({ options, suggestions, trip, canConfirm, disabled, 
           }) : <><strong>{option.shop?.replace('（サンプル）', '')}</strong><span>{option.menu}</span></>}
         </div>}
         {option.travelSummary && <p className={styles.railTotal}>駅を入力した人の合計：{option.travelSummary.totalStops}駅・乗り換え{option.travelSummary.totalTransfers}回</p>}
-        {canConfirm && <button type="button" disabled={disabled} onClick={() => confirm(option.areaId)}>{name}に決める<ArrowRight size={15} /></button>}
+        {(typeof canConfirm === 'function' ? canConfirm(option.areaId) : canConfirm) && <button type="button" disabled={disabled} onClick={() => confirm(option.areaId)}>{name}に決める<ArrowRight size={15} /></button>}
       </article>;
     })}</div>
     {options.some(option => option.worst !== null && !option.travelSummary) && <details className={styles.calculation}><summary>みんなの移動時間を比べる</summary>

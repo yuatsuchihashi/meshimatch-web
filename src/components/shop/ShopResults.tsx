@@ -19,6 +19,7 @@ export function ShopResults({ poll, hostToken, onUpdate, refresh }: {
   const [error, setError] = useState('');
   const selected = poll.candidates.find(candidate => candidate.shopId === poll.selectedShopId);
   const invite = sharedShopInvitation(poll);
+  const realCatalog = Boolean(poll.config.catalog);
   async function decide(action: 'confirm' | 'reopen', shopId?: string) {
     if (!hostToken || busy) return;
     setBusy(true);
@@ -49,17 +50,17 @@ export function ShopResults({ poll, hostToken, onUpdate, refresh }: {
     </> : <>
       <h2>みんなのお店候補</h2>
       {poll.candidates.length > 0 ? <>
-        <p className={css.sub}>{hostToken ? (poll.config.catalog==='ueno-real' && poll.config.mode==='食事' ? 'メニューと公式情報を見比べて、集まるお店を選んでください。' : '写真とメニューを見比べて、集まるお店を選んでください。') : '幹事がお店を決めると、ここに表示されます。'}</p>
+        <p className={css.sub}>{hostToken ? (realCatalog && poll.config.mode==='食事' ? 'メニューと公式情報を見比べて、集まるお店を選んでください。' : '写真とメニューを見比べて、集まるお店を選んでください。') : '幹事がお店を決めると、ここに表示されます。'}</p>
         <div className={css.cards}>{poll.candidates.map(candidate => <ShopCard key={candidate.shopId} candidate={candidate} config={poll.config}>
           {hostToken && (confirming === candidate.shopId ? confirmation(`${candidate.shop.name}に決めますか？`, 'confirm', candidate.shopId)
             : <button type="button" className={css.select} disabled={busy} onClick={() => setConfirming(candidate.shopId)}>このお店にする</button>)}
         </ShopCard>)}</div>
       </> : <div className={css.panel}><h3>今の条件に合うお店がありません</h3>
-        <p>{poll.config.catalog==='ueno-real'?'この試用範囲で、全員が利用できると確認できる候補はありません。':'このエリアのサンプル店舗では、全員の必須条件に合う候補が見つかりませんでした。'}</p>
+        <p>{realCatalog?'この試用範囲で、全員が利用できると確認できる候補はありません。':'このエリアのサンプル店舗では、全員の必須条件に合う候補が見つかりませんでした。'}</p>
         <p>入力を確かめたい方は、自分の回答を見直せます。</p>
       </div>}
     </>}
-    {poll.config.catalog!=='ueno-real' && poll.candidates.length > 0 && <p className={css.note}>この試作のお店・メニュー・口コミはサンプルです。写真はイメージです。</p>}
+    {!realCatalog && poll.candidates.length > 0 && <p className={css.note}>この試作のお店・メニュー・口コミはサンプルです。写真はイメージです。</p>}
     {!!poll.suggestions.length && <details className={css.suggestions}><summary>参加者が紹介したお店（{poll.suggestions.length}件）</summary>
       <p className={css.note}>リンク先のメニューや予算はお店のページで確認できます。</p>
       <ul>{poll.suggestions.map((item, i) => {

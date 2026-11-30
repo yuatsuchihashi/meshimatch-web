@@ -213,3 +213,56 @@ describe('restaurant survey across linked date, area and shop stores', () => {
     expect(arrived.participants.find(person => person.id === member(7).responseId)?.answered).toBe(true);
   });
 });
+
+describe('real Jiyugaoka rail-to-restaurant handoff', () => {
+  const station='n02:station:90688c34fe556aeded37d321';
+  const origins=['n02:station:2d5c1a03ec408ddd5bbe8bd6','n02:station:fac58595b2eb73b473235f1b'];
+
+  it.each([false,true])('joins real rail, verified shops, and invitation (linked date: %s)',linked=>{
+    const {areas,shops,dates}=stores();
+    const date=linked?dates.create({title:'自由が丘で食事',shopPlan:'adjust',placePlan:'adjust',timezone:'Asia/Tokyo',expectedCount:2,
+      options:[{id:'dinner',date:'2026-12-05',period:'custom',start:'17:00',end:'18:00'}]}):undefined;
+    const {poll,hostToken}=areas.create({cityId:'tokyo',mode:'食事',method:'station-catalog',shopPlan:'adjust',expectedCount:2,
+      ...(date?{scheduleId:date.poll.id,scheduleHostToken:date.hostToken,attendanceBased:true}:{})});
+    for(const [i,origin] of origins.entries()){
+      const person=member(i+1);
+      if(date) dates.update(date.poll.id,{action:'respond',...person,answers:{dinner:'yes'}});
+      areas.update(poll.id,{action:'respond',...person,origin,onward:'unknown',...(date?{fromSchedule:true}:{})});
+    }
+    const pending=shops.get(poll.id);
+    expect(pending.pendingArea).toBeTruthy();
+    shops.update(poll.id,{action:'respond',contextKey:pending.contextKey,...member(1),answer:answer('1500')});
+    if(date) dates.update(date.poll.id,{action:'confirm',token:date.hostToken,optionId:'dinner'});
+    const rail=areas.get(poll.id).railRouting;
+    if(rail?.status!=='ranked') throw Error('Expected ranked real rail routes');
+    expect(rail.majorOptions.some(option=>option.areaId===station)).toBe(true);
+    const tamagawa=rail.options.find(option=>option.stationLabel==='多摩川')!;
+    expect(()=>areas.update(poll.id,{action:'confirm',token:hostToken,areaId:tamagawa.areaId})).toThrow();
+    const area=areas.update(poll.id,{action:'confirm',token:hostToken,areaId:station});
+    expect(area.railSelectedLabel).toBe('自由が丘');
+    const shop=shops.get(poll.id);
+    expect(shop.config).toMatchObject({areaId:'jiyugaoka',catalog:'jiyugaoka-real'});
+    expect(shop.participants[0].answered).toBe(true);
+    const after=shops.update(poll.id,{action:'respond',contextKey:shop.contextKey,...member(2),answer:answer('1500')}).poll;
+    expect(after.candidates.length).toBeGreaterThan(0);
+    expect(after.candidates.every(candidate=>candidate.source==='verified-pilot'&&candidate.shop.areaId==='jiyugaoka')).toBe(true);
+    const confirmation={action:'confirm',contextKey:shop.contextKey,shortlistVersion:after.shortlistVersion,token:date?.hostToken??hostToken};
+    expect(after.candidates.some(candidate=>candidate.shopId==='gonzo-jiyugaoka')).toBe(false);
+    expect(()=>shops.update(poll.id,{...confirmation,shopId:'gonzo-jiyugaoka'})).toThrow();
+    const chosen=after.candidates.find(candidate=>candidate.shopId===(linked?'saizeriya-jiyugaoka':'ootoya-jiyugaoka-minami'))!;
+    expect(chosen).toBeTruthy();
+    const final=shops.update(poll.id,{...confirmation,shopId:chosen.shopId}).poll;
+    const invite=sharedShopInvitation(final);
+    expect(invite).toMatchObject({mapUrl:expect.stringMatching(/^https:\/\//),officialUrl:expect.stringMatching(/^https:\/\//)});
+    expect(invite?.sample).toBeFalsy();
+    expect(invite?.reservationUrl).toBeUndefined();
+    expect(invite?.text).toContain('予約状況は幹事に確認');
+  });
+
+  it('never permits the meal-only Jiyugaoka handoff in café mode',()=>{
+    const {areas}=stores();
+    const {poll,hostToken}=areas.create({cityId:'tokyo',mode:'カフェ・軽食',method:'station-catalog',shopPlan:'adjust',expectedCount:2});
+    for(const [i,origin] of origins.entries()) areas.update(poll.id,{action:'respond',...member(i+1),origin,onward:'unknown'});
+    expect(()=>areas.update(poll.id,{action:'confirm',token:hostToken,areaId:station})).toThrow();
+  });
+});

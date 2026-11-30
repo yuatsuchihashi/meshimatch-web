@@ -1,3 +1,4 @@
+import { isJiyugaokaMealHandoff } from './rail-shop-handoff';
 import crypto from 'node:crypto';
 import { meetingAreas, meetingCities, type MeetingCityId } from './meeting-areas';
 import { defaultDiscoveryConfig } from './instant/discovery-session';
@@ -63,6 +64,7 @@ export function confirmedSchedule(schedule: SchedulePoll) {
 
 function confirmedAreaId(area: AreaPoll) {
   requireShopPlan(undefined, area);
+  if (isJiyugaokaMealHandoff(area, area.selectedAreaId)) return 'jiyugaoka';
   const decision = meetingAreas.find(item => item.id === area.selectedAreaId);
   if (!decision) throw new ScheduleError('集合エリアが決まると、お店の希望を回答できます。', 409);
   return decision.discoveryAreaId;
@@ -116,6 +118,12 @@ function pendingContext(area: AreaPoll, schedule?: SchedulePoll): SurveyContext 
   };
 }
 
+function withVerifiedAreaCatalog(area: AreaPoll,config:DiscoveryConfig): DiscoveryConfig {
+  if (isJiyugaokaMealHandoff(area,area.selectedAreaId)) return {...config,catalog:'jiyugaoka-real'};
+  if (area.method==='station-catalog' && config.areaId==='ueno' && config.mode==='食事') return {...config,catalog:'ueno-real'};
+  return config;
+}
+
 export function areaContext(area: AreaPoll): SurveyContext {
   if (area.shopPlan === 'adjust' && !area.selectedAreaId) return pendingContext(area);
   const areaId = confirmedAreaId(area);
@@ -124,8 +132,8 @@ export function areaContext(area: AreaPoll): SurveyContext {
   const config = { areaId, radius: defaultDiscoveryConfig.radius, mode: area.mode, partySize: attendees.length };
   const previousKey = digest(JSON.stringify(['area', area.id, area.decisionEpoch ?? 0, config, rosterKey(attendees)]));
   return { id: area.id, source: 'area', scheduleId: null, areaPollId: area.id, dateOption: null, timezone: '',
-    title: (meetingAreas.find(item => item.id === area.selectedAreaId)?.label ?? '') + 'で' + area.mode,
-    config: area.method === 'station-catalog' && areaId === 'ueno' && area.mode === '食事' ? {...config,catalog:'ueno-real'} : config, participants: participants(attendees), suggestions: area.suggestions ?? [],
+    title: (area.railSelectedLabel ?? meetingAreas.find(item => item.id === area.selectedAreaId)?.label ?? '') + 'で' + area.mode,
+    config: withVerifiedAreaCatalog(area,config), participants: participants(attendees), suggestions: area.suggestions ?? [],
     contextKey: area.shopPlan === 'adjust' ? preferenceRoundKey(area) : previousKey, legacyContextKey: previousKey,
     createdAt: area.createdAt };
 }
@@ -145,8 +153,7 @@ export function linkedContext(schedule: SchedulePoll, area: AreaPoll): SurveyCon
     throw new ScheduleError('当日の参加者が変わりました。集合エリアを確認してください。', 409);
   }
   const config = { areaId, radius: defaultDiscoveryConfig.radius, mode: area.mode, partySize: attendees.length };
-  const realConfig:DiscoveryConfig = area.method === 'station-catalog' && areaId === 'ueno' && area.mode === '食事'
-    ? { ...config,catalog:'ueno-real' } : config;
+  const realConfig = withVerifiedAreaCatalog(area,config);
   // The existing linked poll key must stay stable for ballots created before other sources existed.
   const contextKey = digest(JSON.stringify([schedule.id, dateOption, schedule.decisionEpoch ?? 0,
     area.id, area.decisionEpoch ?? 0, realConfig, roster]));

@@ -81,7 +81,7 @@ export function gatheringAction({ schedule, area, shop, dateMember, areaMember, 
 
 export function gatheringDescription({ schedule, area, shop }: Gathering) {
   const city = area && meetingCities[area.cityId as MeetingCityId]?.label;
-  const location = meetingAreas.find(item => item.id === area?.selectedAreaId)?.label ?? meetingAreas.find(item => item.discoveryAreaId === shop?.config.areaId)?.label ?? city;
+  const location = area?.railSelectedLabel ?? meetingAreas.find(item => item.id === area?.selectedAreaId)?.label ?? meetingAreas.find(item => item.discoveryAreaId === shop?.config.areaId)?.label ?? city;
   const selected = schedule?.options.find(option => option.id === schedule.selectedOptionId);
   const date = selected && dateLabel(selected.date) + ' ' + periodLabel(selected);
   const areaTitle = location && area && (shouldFindShop(schedule, area) ? location + 'で' + area.mode : location + 'での集まり');

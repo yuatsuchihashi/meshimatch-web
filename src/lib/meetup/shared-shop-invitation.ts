@@ -2,6 +2,7 @@ import type { MeetupInvitation } from './invitation';
 import { areas } from '../instant/discovery';
 import { dateLabel, periodLabel, timezoneLabel } from '../schedule';
 import { uenoVenue } from './real-cafe';
+import { jiyugaokaMealVenue } from './jiyugaoka-restaurant';
 import { uenoMealVenue } from './real-restaurant';
 import type { ShopPoll } from '../shop-poll';
 
@@ -15,7 +16,7 @@ export function sharedShopInvitation(poll:ShopPoll):MeetupInvitation|null{
     ? periodLabel(option)+'（'+timezoneLabel(poll.timezone)+'）'
     : '時刻は未定';
   const name=selected.shop.name;
-  const mealVenue=selected.source==='verified-pilot'?uenoMealVenue(selected.shopId):undefined;
+  const mealVenue=selected.source==='verified-pilot'?(poll.config.catalog==='jiyugaoka-real'?jiyugaokaMealVenue:uenoMealVenue)(selected.shopId):undefined;
   const venue=mealVenue??(selected.source==='verified-pilot'?uenoVenue(selected.shopId):undefined);
   if(venue){
     const count=poll.config.partySize;

@@ -9,6 +9,7 @@ import {
   type DiscoveryAnswer, type DiscoveryConfig,
 } from '@/lib/instant/discovery';
 import type { ShopPoll } from '@/lib/shop-poll';
+import { jiyugaokaMealGenres } from '@/lib/meetup/jiyugaoka-restaurant';
 import { uenoMealGenres } from '@/lib/meetup/real-restaurant';
 import styles from '@/app/instant/instant.module.css';
 import extra from './DiscoveryFlow.module.css';
@@ -24,9 +25,9 @@ export function RestaurantSurvey({ draft, config, pendingArea, lastPerson, submi
 }) {
   const [step, setStep] = useState(0);
   const preferences = draft.restaurant ?? freshRestaurantPreferences();
-  const realMenu = config.catalog==='ueno-real';
+  const realMenu = config.catalog==='ueno-real' || config.catalog==='jiyugaoka-real';
   const venueOptions = realMenu ? {price:restaurantVenuePreferenceLabels.price} : restaurantVenuePreferenceLabels;
-  const available = realMenu ? uenoMealGenres(config,draft) : availableRestaurantGenres(config, draft, pendingArea?.areaIds);
+  const available = realMenu ? (config.catalog==='jiyugaoka-real' ? jiyugaokaMealGenres : uenoMealGenres)(config,draft) : availableRestaurantGenres(config, draft, pendingArea?.areaIds);
   const previous = restaurantGenres.filter(genre => preferences.genres.includes(genre.id) && !available.includes(genre));
   const first = firstGenres(available);
   const rest = available.filter(genre => !first.some(item => item.id === genre.id));

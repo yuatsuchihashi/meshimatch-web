@@ -108,12 +108,53 @@ async function checkRealMealFlow(){
   assert.equal(unknownResults.candidates.length,2);
   assert(unknownResults.candidates.every(x=>x.source==='verified-pilot'&&x.groupReason.includes('日時')));
 }
+async function checkJiyugaokaRailToMeal(){
+  const data=JSON.parse(await readFile(new URL('../data/station-master-search.n02.json',import.meta.url),'utf8'));
+  const {poll,hostToken}=await api('schedules','POST',{title:'自由が丘・実店舗 QA',shopPlan:'adjust',placePlan:'adjust',timezone:'Asia/Tokyo',expectedCount:2,
+    options:[{id:'meal',date:'2026-12-05',period:'custom',start:'17:00',end:'18:00'}]},201);
+  const id=poll.id;
+  const {hostToken:areaHost}=await api('area-polls','POST',{cityId:'tokyo',expectedCount:2,mode:'食事',shopPlan:'adjust',
+    scheduleId:id,scheduleHostToken:hostToken,attendanceBased:true,method:'station-catalog'},201);
+  const guests=['自由が丘テストA','自由が丘テストB'].map(name=>({name,responseId:randomUUID(),token:randomUUID()}));
+  for(const [i,name] of ['都立大学','沼部'].entries()){
+    const stationId=data.stations.find(row=>row[1]===name&&data.opNames[row[2]]==='東急電鉄')?.[0];
+    assert(stationId);
+    await api('schedules/'+id,'PATCH',{action:'respond',...guests[i],answers:{meal:'yes'}});
+    await api('area-polls/'+id,'PATCH',{action:'respond',...guests[i],origin:stationId,onward:'unknown'});
+  }
+  const {poll:pending}=await api('shop-polls/'+id);
+  assert(pending.pendingArea);
+  for (const guest of guests) await api('shop-polls/'+id,'PATCH',{action:'respond',...guest,
+    contextKey:pending.contextKey,answer:{budget:'1500'}});
+  await api('schedules/'+id,'PATCH',{action:'confirm',token:hostToken,optionId:'meal'});
+  const {poll:area}=await api('area-polls/'+id);
+  assert.equal(area.railRouting.status,'ranked');
+  const station=[...area.railRouting.options,...area.railRouting.majorOptions].find(x=>x.stationLabel==='自由が丘');
+  const unavailable=area.railRouting.options.find(x=>x.stationLabel==='多摩川');
+  assert(station&&unavailable);
+  await api('area-polls/'+id,'PATCH',{action:'confirm',token:areaHost,areaId:unavailable.areaId},409);
+  const {poll:chosen}=await api('area-polls/'+id,'PATCH',{action:'confirm',token:areaHost,areaId:station.areaId});
+  assert.equal(chosen.railSelectedLabel,'自由が丘');
+  const {poll:shops}=await api('shop-polls/'+id);
+  assert.equal(shops.config.areaId,'jiyugaoka');
+  assert.equal(shops.config.catalog,'jiyugaoka-real');
+  assert(shops.participants.every(x=>x.answered));
+  assert.deepEqual(shops.candidates.map(x=>x.shopId).sort(),['matsuya-jiyugaoka','ootoya-jiyugaoka-minami','saizeriya-jiyugaoka']);
+  assert(shops.candidates.every(x=>x.source==='verified-pilot'&&x.shop.areaId==='jiyugaoka'));
+  const venueId=shops.candidates[0].shopId;
+  const decision={action:'confirm',contextKey:shops.contextKey,shortlistVersion:shops.shortlistVersion,shopId:venueId};
+  await api('shop-polls/'+id,'PATCH',{...decision,token:guests[0].token},403);
+  const {poll:confirmed}=await api('shop-polls/'+id,'PATCH',{...decision,token:hostToken});
+  assert.equal(confirmed.selectedShopId,venueId);
+  assert.equal((await send('/shop/'+id)).status,200);
+}
 try{
   await start();
   assert.equal((await send('/home','GET',undefined,false)).status,401);
   assert.equal((await send('/api/groups')).status,404);
   await checkRealStationFlow();
   await checkRealMealFlow();
+  await checkJiyugaokaRailToMeal();
   const {poll:calendar,hostToken}=await api('schedules','POST',{title:'Private beta smoke',shopPlan:'adjust',placePlan:'known',timezone:'Asia/Tokyo',expectedCount:2,
     options:[{id:'slot',date:'2026-12-12',period:'custom',start:'17:25',end:'18:45'}]},201);
   const id=calendar.id;

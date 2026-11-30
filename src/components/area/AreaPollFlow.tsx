@@ -1,5 +1,7 @@
 'use client';
 
+import { isJiyugaokaMealHandoff } from '@/lib/rail-shop-handoff';
+
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -208,8 +210,9 @@ function AreaPollSession({ id, view, person }: AreaView) {
   const railOptions = rail?.status === 'ranked' ? rail.options : [];
   const majorOptions = rail?.status === 'ranked' ? rail.majorOptions ?? [] : [];
   const hasRailOptions = railOptions.length > 0 || majorOptions.length > 0;
-  const canChooseRail = !findShop;
-  const manualOptions = (poll.accessOptions ?? []).filter(option => !canChooseRail || ![...railOptions, ...majorOptions].some(candidate => candidate.areaId === option.areaId));
+  const canChooseRail = (areaId: string) => !findShop || isJiyugaokaMealHandoff(poll, areaId);
+  const hasRailMeal = findShop && [...railOptions, ...majorOptions].some(option => isJiyugaokaMealHandoff(poll, option.areaId));
+  const manualOptions = (poll.accessOptions ?? []).filter(option => !canChooseRail(option.areaId) || ![...railOptions, ...majorOptions].some(candidate => candidate.areaId === option.areaId));
   const hasTravel = !catalogOnly && poll.accessOptions?.some(option => option.inboundRange != null);
   const complete = poll.responses.length === poll.expectedCount;
   const scheduledOption = schedule?.options.find(option => option.id === (poll.scheduleOptionId ?? schedule?.selectedOptionId));
@@ -323,16 +326,16 @@ function AreaPollSession({ id, view, person }: AreaView) {
             {catalogOnly ? <>
               {hasRailOptions ? <>
                 <p className={styles.help}>駅を入力した人の行きと、指定があれば解散後を別々に比較しています。数字は対象路線での乗り換え回数と駅数の目安です。所要時間・運行状況・駅からの徒歩は計算していません。</p>
-                {!canChooseRail && <p className={styles.help}>お店選びに進むには、下からお店選びに対応するエリアを選んでください。</p>}
+                {findShop && <p className={styles.help}>{hasRailMeal ? '自由が丘を選ぶと、確認できた周辺の実店舗から食事のお店を選べます。ほかの候補駅は駅の比較のみです。' : 'お店選びに進むには、下からお店選びに対応するエリアを選んでください。'}</p>}
                 {railOptions.length > 0 && <section className={styles.candidateGridSection}>
                   <h2>移動の負担を抑える駅</h2>
                   <p className={styles.help}>乗り換えを減らす候補と、一番長い区間の駅数を抑える候補です。</p>
-                  <AccessCards options={railOptions} suggestions={[]} canConfirm={host && canChooseRail} disabled={blocked} confirm={areaId => void manage('confirm', areaId)} />
+                  <AccessCards options={railOptions} suggestions={[]} canConfirm={host ? canChooseRail : false} disabled={blocked} confirm={areaId => void manage('confirm', areaId)} />
                 </section>}
                 {majorOptions.length > 0 && <section className={styles.candidateGridSection}>
                   <h2>乗り換えの少ない主要駅</h2>
                   <p className={styles.help}>中間地点に限らず、乗り換えが少なく、どの人の移動も長くなりすぎない範囲で比較します。</p>
-                  <AccessCards options={majorOptions} suggestions={[]} canConfirm={host && canChooseRail} disabled={blocked} confirm={areaId => void manage('confirm', areaId)} />
+                  <AccessCards options={majorOptions} suggestions={[]} canConfirm={host ? canChooseRail : false} disabled={blocked} confirm={areaId => void manage('confirm', areaId)} />
                 </section>}
               </> : rail?.status === 'waiting' ? <p className={styles.help} role="status">駅の比較に必要な回答がまだそろっていません。</p> : <p className={styles.help} role="status">{rail ? '入力された駅だけでは、共通して比較できる経路を出せませんでした。' : 'このアンケートでは、駅の経路を比較していません。'}{findShop ? 'お店選びに対応するエリアを手動で選べます。' : '集まるエリアは手動で選べます。'}</p>}
               {manualOptions.length > 0 && <div className={styles.candidateGridSection}>

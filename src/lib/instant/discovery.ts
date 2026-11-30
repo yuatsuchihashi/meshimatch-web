@@ -59,7 +59,7 @@ export interface DiscoveryShop {
   drinkRequired?: boolean;
 }
 export interface DiscoveryConfig {
-  catalog?: 'ueno-real';
+  catalog?: 'ueno-real' | 'jiyugaoka-real';
   areaId: string;
   radius: number;
   mode: string;
@@ -116,6 +116,8 @@ export const areas: Record<string, DiscoveryArea> = {
   omotesando: { label: '表参道駅周辺', center: AREA_CENTERS['表参道'], currency: 'JPY', priceAnchor: 1500 },
   shimokitazawa: { label: '下北沢駅周辺', center: AREA_CENTERS['下北沢'], currency: 'JPY', priceAnchor: 1500 },
   kichijoji: { label: '吉祥寺駅周辺', center: AREA_CENTERS['吉祥寺'], currency: 'JPY', priceAnchor: 1500 },
+  // Platform centroid from the N02-25 station geometry; search radius only.
+  jiyugaoka: { label: '自由が丘駅周辺', center: { lat: 35.60728, lng: 139.66874 }, currency: 'JPY', priceAnchor: 1500 },
   ueno: { label: '上野駅周辺', center: AREA_CENTERS['上野'], currency: 'JPY', priceAnchor: 1500 },
   palermo: { label: 'パレルモ周辺', center: { lat: -34.5885, lng: -58.4307 }, currency: 'ARS', priceAnchor: 15000 },
   recoleta: { label: 'レコレータ周辺', center: { lat: -34.5893, lng: -58.3931 }, currency: 'ARS', priceAnchor: 15000 },
@@ -213,7 +215,7 @@ function mockShop(areaId: string, id: string, name: string, genreIds: string[], 
 // into restaurant/café discovery without an empty catalogue. Existing Shinjuku
 // and Buenos Aires central fixtures below remain unchanged and in the same order.
 const additionalAreaShops = Object.entries(areas)
-  .filter(([id]) => id !== 'shinjuku' && id !== 'buenosaires')
+  .filter(([id]) => id !== 'shinjuku' && id !== 'buenosaires' && id !== 'jiyugaoka')
   .flatMap(([areaId, area], index) => {
     const label = area.label.replace(/駅周辺$|周辺$/, '');
     const seed = 1000 + index * 10;

@@ -1,3 +1,4 @@
+import { isJiyugaokaMealHandoff } from './rail-shop-handoff';
 import { getCatalogStation, isCatalogStationId } from './station-catalog';
 import { recommendRailAreas, type RailAreaCandidate } from './rail-area-recommendations';
 import { planningStoreDirectory } from './planning-store-directory';
@@ -220,7 +221,7 @@ export function createAreaPollStore(directory: string, linkedSchedules = schedul
           if (poll.attendanceBased && !key) throw new ScheduleError('先に日程を決定してください。', 409);
           const candidates = poll.method ? visible.accessOptions ?? [] : commonAreaCandidates(visible);
           const rail = visible.railRouting;
-          const canChooseStation = !shouldFindShop(undefined, poll) && rail?.status === 'ranked';
+          const canChooseStation = rail?.status === 'ranked' && (!shouldFindShop(undefined, poll) || isJiyugaokaMealHandoff(poll, input.areaId));
           const candidate = candidates.find(candidate => candidate.areaId === input.areaId) ??
             (canChooseStation ? [...rail.options,...rail.majorOptions].find(candidate => candidate.areaId === input.areaId) : undefined);
           if (!candidate) throw new ScheduleError(poll.method === 'station-catalog' ? '表示された候補エリアから決定してください。' : '全員が行けるエリアから決定してください。', 409);
