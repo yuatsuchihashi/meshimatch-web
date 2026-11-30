@@ -52,3 +52,6 @@ data/quality/labels.jsonl
 
 # local secret-ish scratch note — never commit
 meshimatch.rtf
+
+.next-confirm/
+.next-confirm-final/

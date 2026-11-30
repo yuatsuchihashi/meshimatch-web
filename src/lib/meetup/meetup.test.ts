@@ -1,6 +1,6 @@
 import { describe,expect,it } from 'vitest';
 import { estimateRoute,ORIGINS,parseMeeting,buildMeetupTravel,type Origin } from './local-transit';
-import { decideMeetup } from './decision';
+import { canChooseMeetupVenue, decideMeetup } from './decision';
 import base from '../../../data/overnight-travel.json';
 import facts from '../../../data/overnight-venue-snapshot.json';
 const three:Origin[]=['E08','E10','E12'];
@@ -52,5 +52,22 @@ describe('shared decision without assuming availability',()=>{
     const result=decideMeetup(at('17:00'),{needs:['food','drink','any'],together:false,kids:true});
     expect(result.eligible.map(v=>v.id)).toEqual(['sanrio-garden-ueno']);
     expect(result.uncertain).toHaveLength(2);
+  });
+});
+
+describe('manual confirmation is limited to the selected venue and outstanding requirements',()=>{
+  it('accepts known conditions without requiring manual confirmation',()=>{
+    expect(canChooseMeetupVenue({missing:[],failed:[]},[])).toBe(true);
+  });
+  it('requires all uncertain conditions to be checked, but never overrides a known incompatibility',()=>{
+    const v={missing:['席','食事'],failed:[]};
+    expect(canChooseMeetupVenue(v,[])).toBe(false);
+    expect(canChooseMeetupVenue(v,['席','無関係'])).toBe(false);
+    expect(canChooseMeetupVenue(v,['席','食事'])).toBe(true);
+    expect(canChooseMeetupVenue({...v,failed:['営業時間外']},['席','食事'])).toBe(false);
+  });
+  it('does not conflate unknown food and drink cutoffs',()=>{
+    const r=decideMeetup(at('17:00'),{needs:['food','drink','any'],together:false,kids:false});
+    expect(r.uncertain.find(v=>v.id==='dandelion-kuramae')?.missing).toEqual(['集合時刻に食事を注文できるか','集合時刻に飲み物を注文できるか']);
   });
 });

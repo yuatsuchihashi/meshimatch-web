@@ -8,7 +8,7 @@ export function decideMeetup(input:ReviewInput,criteria:Criteria) {
   if (criteria.needs.includes('drink')) requirements.push('drink');
   if (criteria.kids) requirements.push('children');
   const base=makeReview(input,'none').withTravel;
-  const byRequirement=requirements.map(key=>makeReview(input,key).withTravel);
+  const byRequirement=requirements.map(key=>({key, list:makeReview(input,key).withTravel}));
   const out=base.map(candidate=>{
     const fact=input.facts.find(f=>f.id===candidate.id);
     const date=input.travel.scenario.date;
@@ -24,11 +24,11 @@ export function decideMeetup(input:ReviewInput,criteria:Criteria) {
     if(!row || (!row.closed && (row.opensMin===null || row.closesMin===null))) missing.push('集合時刻の営業時間');
     else if(row.closed || at<row.opensMin! || at>=row.closesMin!) failed.push('登録上、集合時刻は営業時間外');
     else positive.push('通常の営業時間内');
-    for(const list of byRequirement) {
+    for(const {key,list} of byRequirement) {
       const c=list.find(v=>candidate.id===v.id);
       if(!c) continue;
       if(c.condition.signal==='fail') failed.push(c.condition.reason);
-      else if(c.condition.signal==='unknown') missing.push(c.condition.reason);
+      else if(c.condition.signal==='unknown') missing.push(key==='food'?'集合時刻に食事を注文できるか':key==='drink'?'集合時刻に飲み物を注文できるか':c.condition.reason);
       else positive.push(c.condition.reason);
     }
     if(criteria.together){
@@ -41,4 +41,10 @@ export function decideMeetup(input:ReviewInput,criteria:Criteria) {
   });
   return {eligible:out.filter(x=>!x.failed.length&&!x.missing.length),
     uncertain:out.filter(x=>!x.failed.length&&x.missing.length),excluded:out.filter(x=>x.failed.length)};
+}
+
+export function canChooseMeetupVenue(
+  venue:{failed:readonly string[];missing:readonly string[]}, checked:readonly string[],
+) {
+  return venue.failed.length===0 && venue.missing.every(condition=>checked.includes(condition));
 }

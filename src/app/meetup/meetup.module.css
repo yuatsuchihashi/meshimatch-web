@@ -26,3 +26,8 @@
 .small {font-size:.88rem;color:#685344}
 .callout {border-radius:12px;background:#fbe8d8;padding:12px;font-weight:800}
 @media(max-width:480px){.guest{grid-template-columns:1fr}}
+.steps {list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:7px;font-size:.84rem}
+.steps li {background:#fffaf5;border:1px solid #ead7ca;border-radius:999px;padding:5px 10px}
+.steps li[aria-current=step] {background:#fbe8d8;border-color:#bf9b86;font-weight:850}
+.verifyCard {border-top:1px solid #ead7ca;padding:12px 0 4px;display:grid;gap:5px}
+.verifyCard button {justify-self:start}

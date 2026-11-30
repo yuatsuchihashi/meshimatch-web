@@ -1,8 +1,8 @@
 'use client';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import Link from 'next/link';
 import { buildMeetupTravel, FIRST_MEETING, LAST_MEETING, ORIGINS, parseMeeting, type Origin } from '@/lib/meetup/local-transit';
-import { decideMeetup, type Need } from '@/lib/meetup/decision';
+import { canChooseMeetupVenue, decideMeetup, type Need } from '@/lib/meetup/decision';
 import type { ReviewInput } from '@/lib/overnight-pilot/review-model';
 import s from './meetup.module.css';
 
@@ -19,26 +19,55 @@ export function MeetupFlow({input}:{input:ReviewInput}){
   const [stage,setStage]=useState<'input'|'compare'|'chosen'>('input');
   const [result,setResult]=useState<Result|null>(null);
   const [chosen,setChosen]=useState<Pick|null>(null);
+  const [checked,setChecked]=useState<Record<string,string[]>>({});
+  const heading=useRef<HTMLHeadingElement>(null);
+  const previousStage=useRef(stage);
+  useEffect(()=>{
+    if(previousStage.current===stage) return;
+    previousStage.current=stage;
+    heading.current?.focus({preventScroll:true});
+    heading.current?.scrollIntoView({block:'start'});
+  },[stage]);
+  function check(venueId:string, condition:string, on:boolean){
+    setChecked(old=>{
+      const selected=old[venueId]??[];
+      return {...old,[venueId]:on ? [...new Set([...selected,condition])] : selected.filter(x=>x!==condition)};
+    });
+  }
+  function choose(venue:Pick){
+    if(!canChooseMeetupVenue(venue,checked[venue.id]??[])) return;
+    setChosen(venue);
+    setStage('chosen');
+  }
   function update(i:number,g:Partial<Guest>){
     setGuests(old=>old.map((x,j)=>i===j?{...x,...g}:x));
   }
-  function submit(e:FormEvent){
+  function submit(e:SubmitEvent<HTMLFormElement>){
     e.preventDefault();
+    const requestedTime=new FormData(e.currentTarget).get('meetingAt');
     const origins=guests.flatMap(g=>g.origin?[g.origin]:[]);
-    if(origins.length!==guests.length||parseMeeting(time)===null) return;
-    const travel=buildMeetupTravel(input.travel,origins,time);
+    if(origins.length!==guests.length||typeof requestedTime!=='string'||parseMeeting(requestedTime)===null) return;
+    setTime(requestedTime);
+    const travel=buildMeetupTravel(input.travel,origins,requestedTime);
     setResult(decideMeetup({...input,travel},{needs:guests.map(g=>g.need),together,kids}));
+    setChecked({});
+    setChosen(null);
     setStage('compare');
   }
   const map=chosen ? 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(chosen.name+' 東京都'):'';
   return <main className={s.page}>
     <nav><Link href="/home">meshimatch</Link><span>ローカル試用版</span></nav>
     <header className={s.hero}><p>上野・浅草・蔵前のカフェ・甘味</p>
-      <h1>{stage==='input'?'みんなでお店を決める':stage==='compare'?'どこなら集まりやすい？':'ここに決定！'}</h1>
+      <h1 ref={heading} tabIndex={-1}>{stage==='input'?'みんなでお店を決める':stage==='compare'?'どこなら集まりやすい？':'ここに決定！'}</h1>
       <p>{stage==='input'?'出発駅と希望を入れて、みんなで行ける候補を比べよう。':`12月5日（土） ${time} 集合（日本時間）・${guests.length}人`}</p>
     </header>
+    <ol className={s.steps} aria-label="お店を決める手順">
+      <li aria-current={stage==='input'?'step':undefined}>1. 希望を入れる</li>
+      <li aria-current={stage==='compare'?'step':undefined}>2. 比べて決める</li>
+      <li aria-current={stage==='chosen'?'step':undefined}>3. 地図を開く</li>
+    </ol>
     {stage==='input'&&<form className={s.panel} onSubmit={submit}>
-      <label>集合時刻（12月5日・日本時間） <input type="time" min={FIRST_MEETING} max={LAST_MEETING} value={time} required onChange={e=>setTime(e.target.value)}/></label>
+      <label>集合時刻（12月5日・日本時間） <input type="time" name="meetingAt" min={FIRST_MEETING} max={LAST_MEETING} value={time} required onChange={e=>setTime(e.target.value)}/></label>
       <p className={s.small}>試用範囲：12月5日 16:00〜19:00、出発は下の6つの路線・駅の組み合わせから。出発時刻は駅ホームを基準にします。</p>
       {guests.map((g,i)=><fieldset key={i} className={s.guest}>
         <legend>{i+1}人目</legend>
@@ -58,20 +87,41 @@ export function MeetupFlow({input}:{input:ReviewInput}){
     {stage==='compare'&&result&&<div className={s.results}>
       <button type="button" onClick={()=>setStage('input')}>入力を変更</button>
       <p className={s.small}>掲載情報で希望に合う候補を、最も遠い人の移動が短い順に表示。全員分が出せない店は後ろに並びます。</p>
-      {!result.eligible.length&&<p className={s.callout} role="status">確認済みの候補がありません。下の「要確認」を見るか、入力を見直してね。</p>}
+      {!result.eligible.length&&<p className={s.callout} role="status">確認済みの候補がありません。下の「要確認」で不足している条件を確認すると、店を決められます。</p>}
       {result.eligible.map(v=><article className={s.panel} key={v.id}>
         <h2>{v.name}</h2>
         <p>{v.positive.join(' · ')}</p>
         <p>{v.stats?<><strong>最長 約{v.stats.worst}分</strong> · 平均 約{Math.round(v.stats.average)}分</>:'全員分の移動時間は未確認'}</p>
         <details><summary>一人ずつの移動を見る</summary><ul>{v.access.map(({person,journey})=><li key={person.id}><b>{person.label} · {person.origin.label}</b><p>{journey?.notes}</p>
           {journey?.sourceUrls.map((u,i)=><a href={u} key={u} target="_blank" rel="noreferrer">出典 {i+1} </a>)}</li>)}</ul></details>
-        <button type="button" className={s.primary} onClick={()=>{setChosen(v);setStage('chosen')}}>この店に決める</button>
+        <button type="button" className={s.primary} onClick={()=>choose(v)}>この店に決める</button>
       </article>)}
-      {!!result.uncertain.length&&<section className={s.panel}><h2>要確認</h2>{result.uncertain.map(v=><div key={v.id}><h3>{v.name}</h3><p>{v.missing.join('、')}</p>{v.url&&<a href={v.url} target="_blank" rel="noreferrer">店舗情報を確認</a>}</div>)}</section>}
+      {!!result.uncertain.length&&<section className={s.panel}>
+        <h2>要確認</h2>
+        <p>下の条件を店舗サイトやお店への問い合わせで確認して、満たすと分かった項目だけチェックしてください。</p>
+        {result.uncertain.map(v=>{
+          const marked=checked[v.id]??[];
+          const ready=canChooseMeetupVenue(v,marked);
+          return <article key={v.id} className={s.verifyCard}>
+            <h3>{v.name}</h3>
+            {v.stats&&<p>最長 約{v.stats.worst}分 · 平均 約{Math.round(v.stats.average)}分</p>}
+            {v.url&&<a href={v.url} target="_blank" rel="noreferrer">店舗サイトで確認（別タブ）</a>}
+            <fieldset className={s.extras} aria-label={v.name+'の確認項目'}>
+              <legend>自分で確認する項目</legend>
+              {v.missing.map(reason=><label key={reason}>
+                <input type="checkbox" checked={marked.includes(reason)} onChange={e=>check(v.id,reason,e.target.checked)}/>{reason}
+              </label>)}
+            </fieldset>
+            <p className={s.small} aria-live="polite">{ready?'自分で全項目を確認済み':'未確認：'+(v.missing.length-marked.length)+'件'}</p>
+            <button type="button" className={s.primary} disabled={!ready} onClick={()=>choose(v)}>この店に決める</button>
+          </article>;
+        })}
+      </section>}
       {!!result.excluded.length&&<section className={s.panel}><h2>条件に合わない</h2>{result.excluded.map(v=><div key={v.id}><h3>{v.name}</h3><p>{v.failed.join('、')}</p></div>)}</section>}
     </div>}
     {stage==='chosen'&&chosen&&<section className={s.panel}>
       <h2>{chosen.name}</h2><p>12月5日（土）{time} 集合・{guests.length}人</p>
+      {!!chosen.missing.length&&<p>自分で確認した条件：{chosen.missing.join('、')}</p>}
       <p>お店を選んだだけで、予約はしていません。</p>
       <div className={s.buttons}><a className={s.primary} href={map} target="_blank" rel="noreferrer">Google マップを開く</a>
       <button type="button" onClick={()=>setStage('compare')}>候補に戻る</button></div>
