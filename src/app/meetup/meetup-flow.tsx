@@ -79,6 +79,7 @@ export function MeetupFlow({input}:{input:ReviewInput}){
       <li aria-current={stage==='compare'?'step':undefined}>2. 比べて決める</li>
       <li aria-current={stage==='chosen'?'step':undefined}>3. 集合案内を共有</li>
     </ol>
+    {stage==='input'&&<div className={s.panel}><Link href="/meetup/group">別々のブラウザから回答する</Link><p className={s.small}>一人ずつの回答リンクを作ります。</p></div>}
     {stage==='input'&&<form className={s.panel} onSubmit={submit}>
       <label>集合時刻（12月5日・日本時間） <input type="time" name="meetingAt" min={FIRST_MEETING} max={LAST_MEETING} value={time} required onChange={e=>setTime(e.target.value)}/></label>
       <p className={s.small}>試用範囲：12月5日 16:00〜19:00、出発は下の6つの路線・駅の組み合わせから。出発時刻は駅ホームを基準にします。</p>
