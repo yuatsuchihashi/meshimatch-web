@@ -7,13 +7,15 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run && node --test scripts/pilot-pool.node-test.mjs scripts/first-data-pilot.node-test.mjs scripts/station-master.node-test.mjs scripts/station-master-n02.node-test.mjs",
+    "test": "vitest run && node --test scripts/pilot-pool.node-test.mjs scripts/first-data-pilot.node-test.mjs scripts/station-master.node-test.mjs scripts/station-master-n02.node-test.mjs scripts/restaurant-master.node-test.mjs",
     "pilot:validate": "node scripts/pilot-pool.mjs",
     "pilot:import-local": "node scripts/pilot-pool.mjs --write-local",
     "pilot:data-preview": "node scripts/first-data-pilot.mjs",
     "station-master:setup": "node scripts/station-master.mjs setup",
     "station-master:list": "node scripts/station-master.mjs list",
-    "station-master:import-n02": "node scripts/station-master-n02.mjs"
+    "station-master:import-n02": "node scripts/station-master-n02.mjs",
+    "restaurant-master:setup": "node scripts/restaurant-master.mjs setup",
+    "restaurant-master:list": "node scripts/restaurant-master.mjs list"
   },
   "dependencies": {
     "@supabase/ssr": "^0.9.0",
