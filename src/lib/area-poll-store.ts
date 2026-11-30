@@ -1,8 +1,9 @@
-import { isCatalogStationId } from './station-catalog';
+import { getCatalogStation, isCatalogStationId } from './station-catalog';
+import { recommendRailAreas, type RailAreaCandidate } from './rail-area-recommendations';
 import { planningStoreDirectory } from './planning-store-directory';
 // Local-only prototype store. Mutations contain no awaits and persist atomically
 // within the single Next.js server process. Public responses omit all edit keys.
-import { accessShortlist, parseTrip, type AccessTrip } from './area-access';
+import { accessShortlist, parseTrip, type AccessOption, type AccessTrip } from './area-access';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,19 +14,57 @@ import { shouldFindShop } from './shop-plan';
 
 type StoredAreaPoll = AreaPoll & { selectedRoster?: string; trips?: Record<string, AccessTrip>; hostHash: string; responseHashes: Record<string, string> };
 const hash = (value: string) => crypto.createHash('sha256').update(value).digest('hex');
+const majorStations = new Set(['渋谷','中目黒','自由が丘','武蔵小杉','蒲田','二子玉川']);
+const majorMaxStops = 12; // Practical pilot boundary, not a duration or travel guarantee.
+const majorMaxExtraStops = 7; // Compare the longest included leg to the best supported alternative.
+function railOption(candidate: RailAreaCandidate, reason: string): AccessOption {
+  const { stationId:areaId,stationName:stationLabel,worstStops,totalStops,worstTransfers,totalTransfers }=candidate;
+  return { areaId,stationLabel,reason,worst:null,inboundRange:null,travelSummary:{worstStops,totalStops,worstTransfers,totalTransfers} };
+}
+function publicRail(trips: AccessTrip[], complete: boolean): AreaPoll['railRouting'] {
+  if (!complete) return {status:'waiting'};
+  const participants=trips.filter(t=>!t.anywhere).map(t=>({
+    originStationId:t.origin,onwardStationId:t.onward==='return'?t.origin:t.onward==='unknown'?null:t.onward,
+  }));
+  if (!participants.length) return undefined;
+  const result=recommendRailAreas(participants);
+  if (result.status==='unsupported'||!result.candidates.length) return {status:'unsupported'};
+  const {candidates,highlights}=result;
+  const selected = new Set<string>();
+  const options:AccessOption[]=[];
+  function add(id:string|null,reason:string) {
+    if (!id||selected.has(id)) return;
+    const row=candidates.find(c=>c.stationId===id);
+    if (!row) return;
+    selected.add(id);
+    options.push(railOption(row,reason));
+  }
+  add(highlights.fewestTransfersStationId,'表示した経路で乗り換えが少ない');
+  add(highlights.balancedStopsStationId,'最も駅数が多い区間を短くできる');
+  const shortestWorst=candidates[0].worstStops;
+  const stopLimit=Math.min(majorMaxStops,shortestWorst+majorMaxExtraStops);
+  const majorOptions=candidates.filter(c=>majorStations.has(c.stationName)&&c.worstTransfers<=1&&c.worstStops<=stopLimit&&!selected.has(c.stationId))
+    .map(c=>railOption(c,c.worstStops===shortestWorst
+      ? '最長の移動の駅数は、近めの候補と同じ'
+      : `最長の移動は、近めの候補より${c.worstStops-shortestWorst}駅多い`));
+  return {status:'ranked',options,majorOptions};
+}
 
 function publicPoll(poll: StoredAreaPoll): AreaPoll {
   const { id, cityId, expectedCount, mode, scheduleId, scheduleOptionId, areaIds, responses, selectedAreaId, createdAt, updatedAt } = poll;
   const trips = Object.values(poll.trips ?? {});
   const findShop = shouldFindShop(undefined, poll);
+  const complete = poll.responses.length === expectedCount;
+  const railRouting = poll.method === 'station-catalog' ? publicRail(trips, complete && trips.length === expectedCount) : undefined;
+  const railSelectedLabel = poll.method === 'station-catalog' && selectedAreaId ? getCatalogStation(selectedAreaId)?.name : undefined;
   const access = poll.method ? {
     method: poll.method,
     suggestions: findShop ? trips.flatMap(trip => trip.suggestion ? [trip.suggestion] : []) : [],
-    accessOptions: poll.responses.length === expectedCount ? accessShortlist(trips, findShop ? mode : null, poll.method === 'station-catalog') : [],
+    accessOptions: complete ? accessShortlist(trips, findShop ? mode : null, poll.method === 'station-catalog') : [],
   } : {};
   return { ...(poll.decisionEpoch ? { decisionEpoch: poll.decisionEpoch } : {}), ...(poll.eligibleResponseIds ? { eligibleResponseIds: poll.eligibleResponseIds } : {}), ...(poll.attendanceBased ? { attendanceBased: true } : {}), ...access, shopPlan: poll.shopPlan, id, cityId, expectedCount, mode, scheduleId, scheduleOptionId, areaIds,
     responses: responses.map(response => ({ ...response, cannotAttend: response.cannotAttend === true })),
-    selectedAreaId, createdAt, updatedAt };
+    selectedAreaId, ...(railRouting ? {railRouting} : {}), ...(railSelectedLabel ? {railSelectedLabel} : {}), createdAt, updatedAt };
 }
 
 function authenticate(value: unknown, expected: unknown): void {
@@ -89,7 +128,10 @@ export function createAreaPollStore(directory: string, linkedSchedules = schedul
     }));
     const result = publicPoll({ ...poll, responses, trips, eligibleResponseIds: roster, expectedCount: roster?.length ?? poll.expectedCount,
       selectedAreaId: key && poll.selectedRoster === key ? poll.selectedAreaId : null });
-    if (!roster && result.method) result.accessOptions = [];
+    if (!roster && result.method) {
+      result.accessOptions = [];
+      if (result.method === 'station-catalog') result.railRouting = {status:'waiting'};
+    }
     return result;
   }
   return {
@@ -177,7 +219,10 @@ export function createAreaPollStore(directory: string, linkedSchedules = schedul
           const { key } = participants(poll);
           if (poll.attendanceBased && !key) throw new ScheduleError('先に日程を決定してください。', 409);
           const candidates = poll.method ? visible.accessOptions ?? [] : commonAreaCandidates(visible);
-          const candidate = candidates.find(candidate => candidate.areaId === input.areaId);
+          const rail = visible.railRouting;
+          const canChooseStation = !shouldFindShop(undefined, poll) && rail?.status === 'ranked';
+          const candidate = candidates.find(candidate => candidate.areaId === input.areaId) ??
+            (canChooseStation ? [...rail.options,...rail.majorOptions].find(candidate => candidate.areaId === input.areaId) : undefined);
           if (!candidate) throw new ScheduleError(poll.method === 'station-catalog' ? '表示された候補エリアから決定してください。' : '全員が行けるエリアから決定してください。', 409);
           poll.selectedAreaId = candidate.areaId;
           poll.selectedRoster = key;

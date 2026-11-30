@@ -133,3 +133,6 @@
 .recommendCheck input { width:18px; height:18px; accent-color:#4e7441; }
 .recommendCheck small { color:#6e8062; font-weight:400; }
 .suggestionBox { background:#f4f6ef; padding:16px; border-radius:12px; overflow-wrap:anywhere; }
+.candidateGridSection { display:grid; gap:12px; min-width:0; margin:12px 0 20px; }
+.candidateGridSection > h2 { margin:0; font-size:clamp(1rem, 4vw, 1.25rem); }
+.candidateGridSection > p { margin:0; }

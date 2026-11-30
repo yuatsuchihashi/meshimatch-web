@@ -17,6 +17,8 @@ export interface AreaPoll {
   eligibleResponseIds?: string[];
   method?: 'access-demo' | 'station-catalog';
   accessOptions?: AccessOption[];
+  railRouting?: { status: 'ranked'; options: AccessOption[]; majorOptions: AccessOption[] } | { status: 'unsupported' } | { status: 'waiting' };
+  railSelectedLabel?: string;
   suggestions?: ShopSuggestion[];
   id: string;
   cityId: string;

@@ -347,6 +347,40 @@ describe('area coordination independent of shop selection', () => {
 
 
 describe('station catalog area coordination', () => {
+  it('offers a low-transfer station, a balanced station, and Shibuya separately from manual candidates', () => {
+    const {store}=setup();
+    const {poll,hostToken}=store.create({...input(),method:'station-catalog',expectedCount:2,shopPlan:'skip'});
+    const names=['都立大学','沼部'];
+    for(const [i,name] of names.entries()){
+      const value=findCatalogStations(name).find(s=>s.name===name&&s.operator==='東急電鉄')!;
+      store.update(poll.id,{action:'respond',responseId:`rail-guest-${i}`,token:`private-rail-token-test-${i}`,origin:value.id,onward:'unknown'});
+    }
+    const result=store.get(poll.id);
+    expect(result.railRouting?.status).toBe('ranked');
+    if(result.railRouting?.status!=='ranked') throw Error('missing rail options');
+    expect(result.railRouting.options.map(o=>o.stationLabel)).toEqual(['多摩川','田園調布']);
+    expect(result.railRouting.options[0].travelSummary).toEqual({worstStops:3,totalStops:4,worstTransfers:0,totalTransfers:0});
+    const shibuya=result.railRouting.majorOptions.find(o=>o.stationLabel==='渋谷')!;
+    expect(shibuya.travelSummary).toEqual({worstStops:9,totalStops:14,worstTransfers:1,totalTransfers:1});
+    expect(shibuya.reason).toContain('7駅多い');
+    expect(JSON.stringify(result.railRouting)).not.toMatch(/都立大学|沼部|journeys|private-rail-token/);
+    expect(store.update(poll.id,{action:'confirm',token:hostToken,areaId:shibuya.areaId}).railSelectedLabel).toBe('渋谷');
+    expect(store.get(poll.id).railSelectedLabel).toBe('渋谷');
+  });
+
+  it('does not recommend a hub that is much farther than the nearby options', () => {
+    const {store}=setup();
+    const {poll}=store.create({...input(),method:'station-catalog',expectedCount:2,shopPlan:'skip'});
+    for (const [i,name] of ['菊名','妙蓮寺'].entries()){
+      const value=findCatalogStations(name).find(s=>s.name===name&&s.operator==='東急電鉄')!;
+      store.update(poll.id,{action:'respond',responseId:`rail-far-${i}`,token:`private-rail-far-test-${i}`,origin:value.id,onward:'unknown'});
+    }
+    const rail=store.get(poll.id).railRouting;
+    if(rail?.status!=='ranked') throw Error('missing rail options');
+    expect(rail.majorOptions.some(o=>o.stationLabel==='渋谷')).toBe(false);
+    expect(rail.majorOptions.every(o=>o.travelSummary!.worstStops<=8)).toBe(true);
+  });
+
   it('accepts exact IDs for both real legs and never publishes route endpoints, fixture time, or fixture shops', () => {
     const {store}=setup();
     const {poll,hostToken}=store.create({...input(),method:'station-catalog',expectedCount:2});
@@ -358,8 +392,10 @@ describe('station catalog area coordination', () => {
     expect(()=>store.update(poll.id,{...answer,onward:'tokyo'})).toThrow('解散後');
     const partial=store.update(poll.id,answer);
     expect(partial.accessOptions).toEqual([]);
+    expect(partial.railRouting).toEqual({status:'waiting'});
     const result=store.update(poll.id,{action:'respond',responseId:'real-two',token:'private-station-answer-two',anywhere:true});
     expect(result.method).toBe('station-catalog');
+    expect(result.railRouting).toEqual({status:'unsupported'});
     expect(result.accessOptions).toHaveLength(4);
     expect(result.accessOptions?.[0]).toEqual({areaId:'ueno',reason:'参加者が希望したエリア',worst:null,inboundRange:null});
     for(const option of result.accessOptions!) {

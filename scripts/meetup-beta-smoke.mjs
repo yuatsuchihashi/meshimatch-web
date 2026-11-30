@@ -61,6 +61,24 @@ async function checkRealStationFlow(){
   const {poll:decided}=await api(path,'PATCH',{action:'confirm',token:hostToken,areaId:'ueno'});
   assert.equal(decided.selectedAreaId,'ueno');
   assert.equal((await send('/area/'+poll.id)).status,200);
+
+  const {poll:railPoll,hostToken:railHost}=await api('area-polls','POST',{
+    cityId:'tokyo',expectedCount:2,mode:'食事',shopPlan:'skip',method:'station-catalog',
+  },201);
+  for (const [index,name] of ['都立大学','沼部'].entries()){
+    const id=data.stations.find(row=>row[1]===name&&data.opNames[row[2]]==='東急電鉄')?.[0];
+    assert(id);
+    await api('area-polls/'+railPoll.id,'PATCH',{action:'respond',...guests[index],origin:id,onward:'unknown'});
+  }
+  const {poll:railResults}=await api('area-polls/'+railPoll.id);
+  assert.equal(railResults.railRouting.status,'ranked');
+  assert.deepEqual(railResults.railRouting.options.map(x=>x.stationLabel),['多摩川','田園調布']);
+  const shibuya=railResults.railRouting.majorOptions.find(x=>x.stationLabel==='渋谷');
+  assert.equal(shibuya.travelSummary.worstTransfers,1);
+  assert(!/都立大学|沼部|journeys/.test(JSON.stringify(railResults.railRouting)));
+  await api('area-polls/'+railPoll.id,'PATCH',{action:'confirm',token:guests[0].token,areaId:shibuya.areaId},403);
+  const {poll:selectedRail}=await api('area-polls/'+railPoll.id,'PATCH',{action:'confirm',token:railHost,areaId:shibuya.areaId});
+  assert.equal(selectedRail.railSelectedLabel,'渋谷');
 }
 async function checkRealMealFlow(){
   const {poll,hostToken}=await api('schedules','POST',{title:'上野・実店舗 QA',shopPlan:'adjust',placePlan:'known',timezone:'Asia/Tokyo',expectedCount:2,

@@ -23,7 +23,9 @@ export function suggestionLink(text: string): string | undefined {
   } catch { /* A shop name is also valid. */ }
 }
 
-export type AccessOption = { areaId: string; reason: string; shop?: string; menu?: string; worst: number | null; inboundRange: [number, number] | null };
+export type RailTravelSummary = { worstStops: number; totalStops: number; worstTransfers: number; totalTransfers: number };
+export type AccessOption = { areaId: string; reason: string; shop?: string; menu?: string; worst: number | null; inboundRange: [number, number] | null;
+  stationLabel?: string; travelSummary?: RailTravelSummary };
 
 export function parseTrip(
   input: Record<string, unknown>,

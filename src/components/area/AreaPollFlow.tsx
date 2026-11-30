@@ -198,12 +198,19 @@ function AreaPollSession({ id, view, person }: AreaView) {
   const findShop = shouldFindShop(schedule, poll);
   const shopStage = sharedShopStage(schedule, poll);
   const visibleCandidates = showAll ? candidates : candidates.slice(0, 3);
-  const selected = options.find(area => area.id === poll.selectedAreaId);
+  const selected = poll.railSelectedLabel
+    ? { label: poll.railSelectedLabel } : options.find(area => area.id === poll.selectedAreaId);
   const allAllowed = options.length > 0 && options.every(area => allowed.includes(area.id));
   const localResponses = credentials.responses.filter(item => poll.responses.some(response => response.id === item.id));
   const currentCredential = localResponses.find(item => item.id === person) ?? localResponses.at(-1);
   const personalTrip = localResponses.length === 1 ? currentCredential?.trip : localResponses.find(person => person.id === viewer)?.trip;
-  const hasTravel = poll.accessOptions?.some(option => option.inboundRange != null);
+  const rail = catalogOnly ? poll.railRouting : undefined;
+  const railOptions = rail?.status === 'ranked' ? rail.options : [];
+  const majorOptions = rail?.status === 'ranked' ? rail.majorOptions ?? [] : [];
+  const hasRailOptions = railOptions.length > 0 || majorOptions.length > 0;
+  const canChooseRail = !findShop;
+  const manualOptions = (poll.accessOptions ?? []).filter(option => !canChooseRail || ![...railOptions, ...majorOptions].some(candidate => candidate.areaId === option.areaId));
+  const hasTravel = !catalogOnly && poll.accessOptions?.some(option => option.inboundRange != null);
   const complete = poll.responses.length === poll.expectedCount;
   const scheduledOption = schedule?.options.find(option => option.id === (poll.scheduleOptionId ?? schedule?.selectedOptionId));
   const scheduleChanged = Boolean(poll.scheduleId && schedule && ((poll.scheduleOptionId !== null && schedule.selectedOptionId !== poll.scheduleOptionId) || (!poll.attendanceBased && schedule.expectedCount !== poll.expectedCount)));
@@ -237,7 +244,7 @@ function AreaPollSession({ id, view, person }: AreaView) {
 
   return frame(<>
     <header className={styles.header}><span className={styles.eyebrow}><Compass size={17} />{schedule?.title ?? '集合エリアのアンケート'}</span>
-      <h1 ref={headingRef} tabIndex={-1}>{editing ? access ? '集まる場所に希望はある？' : step === 1 ? 'どのあたりなら集まれる？' : cannotAttend ? 'みんなに、状況を伝えよう。' : 'その中で、行きたい場所は？' : selected ? `${selected.label}に決まりました` : outsideRoster && !host ? '今回は場所の回答は不要です' : complete && !pendingRoster ? '集まる街の候補' : answeredBoth ? '日程と場所の回答を受け付けました' : currentCredential ? '場所の回答を受け付けました' : 'どこで集まる？'}</h1>
+      <h1 ref={headingRef} tabIndex={-1}>{editing ? access ? '集まる場所に希望はある？' : step === 1 ? 'どのあたりなら集まれる？' : cannotAttend ? 'みんなに、状況を伝えよう。' : 'その中で、行きたい場所は？' : selected ? `${selected.label}に決まりました` : outsideRoster && !host ? '今回は場所の回答は不要です' : complete && !pendingRoster ? (catalogOnly ? '集まる駅・エリアの候補' : '集まる街の候補') : answeredBoth ? '日程と場所の回答を受け付けました' : currentCredential ? '場所の回答を受け付けました' : 'どこで集まる？'}</h1>
       <div className={styles.meta}><span><MapPin size={15} />{city}</span><span><UsersRound size={15} />{poll.expectedCount}人</span>{findShop && <span>{poll.mode}</span>}</div>
       {scheduledOption && schedule && <Link className={styles.date} href={`/schedule/${schedule.id}?view=${preview ? 'preview' : 'results'}`}><CalendarDays size={14} />{dateLabel(scheduledOption.date)} · {periodLabel(scheduledOption)}<span>{timezoneLabel(schedule.timezone)}</span></Link>}
     </header>
@@ -311,10 +318,29 @@ function AreaPollSession({ id, view, person }: AreaView) {
           {pendingDate && (currentCredential || complete || hostCanDecideDate) && <Link className={hostCanDecideDate || !dateAnsweredHere ? styles.primaryLink : guest.inlineLink} href={dateHref}>{scheduleAction}<ArrowRight size={16}/></Link>}
         </section>}
         {complete && pendingDate && !pendingRoster && !host && <Link className={guest.inlineLink} href={dateHref}><CalendarDays size={16} />{scheduleAction}<ArrowRight size={15} /></Link>}
-        {complete && !pendingRoster && (access ? <section className={styles.candidates} aria-label="エリアの比較"><p className={guest.resultHelp}>{catalogOnly ? (host ? '希望やおすすめを参考に、集まるエリアを選んでください。ここでは移動時間を計算しません。' : '全員の回答がそろいました。幹事がエリアを選ぶと、ここに表示されます。') : !hasTravel && poll.accessOptions?.length ? '全員が「どこでも大丈夫」と回答しました。幹事が集まる街を選べます。' : host ? (findShop ? '移動時間とお店を見比べて、集まる街を選んでください。' : 'みんなの移動時間を見比べて、集まる街を選んでください。') : '全員の回答がそろいました。幹事が街を選ぶと、ここに表示されます。'}</p>
+        {complete && !pendingRoster && (access ? <section className={styles.candidates} aria-label="エリアの比較"><p className={guest.resultHelp}>{catalogOnly ? (host ? 'みんなが集まる駅・エリアを選んでください。' : '全員の回答がそろいました。幹事が決めると、ここに表示されます。') : !hasTravel && poll.accessOptions?.length ? '全員が「どこでも大丈夫」と回答しました。幹事が集まる街を選べます。' : host ? (findShop ? '移動時間とお店を見比べて、集まる街を選んでください。' : 'みんなの移動時間を見比べて、集まる街を選んでください。') : '全員の回答がそろいました。幹事が街を選ぶと、ここに表示されます。'}</p>
             {hasTravel && localResponses.length > 1 && <label className={styles.tripField}>自分の移動時間を見る<select value={viewer} onChange={e => setViewer(e.target.value)}><option value="">参加者を選ぶ</option>{localResponses.filter(p => p.trip && !p.trip.anywhere).map(p => <option key={p.id} value={p.id}>{poll.responses.find(r => r.id === p.id)?.name}</option>)}</select></label>}
-            <AccessCards options={poll.accessOptions ?? []} suggestions={poll.suggestions ?? []} trip={personalTrip}
-              canConfirm={Boolean(credentials.hostToken)} disabled={blocked} confirm={areaId => void manage('confirm', areaId)} /></section>
+            {catalogOnly ? <>
+              {hasRailOptions ? <>
+                <p className={styles.help}>駅を入力した人の行きと、指定があれば解散後を別々に比較しています。数字は対象路線での乗り換え回数と駅数の目安です。所要時間・運行状況・駅からの徒歩は計算していません。</p>
+                {!canChooseRail && <p className={styles.help}>お店選びに進むには、下からお店選びに対応するエリアを選んでください。</p>}
+                {railOptions.length > 0 && <section className={styles.candidateGridSection}>
+                  <h2>移動の負担を抑える駅</h2>
+                  <p className={styles.help}>乗り換えを減らす候補と、一番長い区間の駅数を抑える候補です。</p>
+                  <AccessCards options={railOptions} suggestions={[]} canConfirm={host && canChooseRail} disabled={blocked} confirm={areaId => void manage('confirm', areaId)} />
+                </section>}
+                {majorOptions.length > 0 && <section className={styles.candidateGridSection}>
+                  <h2>乗り換えの少ない主要駅</h2>
+                  <p className={styles.help}>中間地点に限らず、乗り換えが少なく、どの人の移動も長くなりすぎない範囲で比較します。</p>
+                  <AccessCards options={majorOptions} suggestions={[]} canConfirm={host && canChooseRail} disabled={blocked} confirm={areaId => void manage('confirm', areaId)} />
+                </section>}
+              </> : rail?.status === 'waiting' ? <p className={styles.help} role="status">駅の比較に必要な回答がまだそろっていません。</p> : <p className={styles.help} role="status">{rail ? '入力された駅だけでは、共通して比較できる経路を出せませんでした。' : 'このアンケートでは、駅の経路を比較していません。'}{findShop ? 'お店選びに対応するエリアを手動で選べます。' : '集まるエリアは手動で選べます。'}</p>}
+              {manualOptions.length > 0 && <div className={styles.candidateGridSection}>
+                <h2>{hasRailOptions ? 'ほかのエリアを手動で選ぶ' : '手動で選べるエリア'}</h2>
+                <AccessCards options={manualOptions} suggestions={poll.suggestions ?? []} canConfirm={host} disabled={blocked} confirm={areaId => void manage('confirm', areaId)} />
+              </div>}
+            </> : <AccessCards options={poll.accessOptions ?? []} suggestions={poll.suggestions ?? []} trip={personalTrip}
+              canConfirm={host} disabled={blocked} confirm={areaId => void manage('confirm', areaId)} />}</section>
           : candidates.length ? <section className={styles.candidates}><div className={styles.sectionHeader}><div><span className={styles.eyebrow}>全員の「行ける」が重なった場所</span><h2>みんなが集まれるエリア</h2></div><span className={styles.countPill}>{candidates.length}候補</span></div>
             <div className={styles.candidateGrid}>{visibleCandidates.map(candidate => {
               const area = options.find(area => area.id === candidate.areaId)!;
