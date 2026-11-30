@@ -9,7 +9,7 @@ test('station master imports official codes once and distinguishes same-name sta
   await setupStationMaster(db);
   await setupStationMaster(db);
   const rows = await listStations(db);
-  assert.deepEqual(rows.map(({code}) => code), ['A17', 'A18', 'G16', 'G19']);
+  assert.deepEqual(rows.map(({code}) => code).sort(), ['A17', 'A18', 'G16', 'G19']);
   assert.deepEqual(rows.filter(({station}) => station === '浅草').map(({station_id}) => station_id),
     ['toei:asakusa', 'tokyo-metro:asakusa']);
   const { rows: ledger } = await db.query('select id from public.local_station_migrations');

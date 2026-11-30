@@ -5,7 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const migration = '025_station_master';
-const defaultDb = resolve(root, '.localdb/station-master-pg');
+export const stationMasterDbPath = resolve(root, '.localdb/station-master-pg');
 const ddl = await readFile(resolve(root, 'supabase', migration + '.sql'), 'utf8');
 const seed = JSON.parse(await readFile(resolve(root, 'data/station-master.seed.json'), 'utf8'));
 // Run the same migration inside the transaction that records local installation.
@@ -43,7 +43,7 @@ export async function setupStationMaster(db) {
   });
 }
 
-export async function listStations(db) {
+export async function listStations(db, name = null) {
   const result = await db.query(`
     select s.id as station_id, s.name_ja as station, o.name_ja as operator,
       l.name_ja as line, sl.station_code as code
@@ -51,19 +51,23 @@ export async function listStations(db) {
     join public.transit_stations s on s.id = sl.station_id
     join public.transit_lines l on l.id = sl.line_id
     join public.transit_operators o on o.id = sl.operator_id
-    order by l.id, sl.station_code, s.id`);
+    where $1::text is null or s.name_ja = $1 or lower(s.name_en) = lower($1)
+    order by s.name_ja, l.id, sl.station_code, s.id
+    limit 50`, [name]);
   return result.rows;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const action = process.argv[2] ?? 'setup';
-  if (!['setup', 'list'].includes(action)) throw new Error('Expected setup or list');
+  if (!['setup', 'list'].includes(action) || (action === 'setup' && process.argv.length > 3) || process.argv.length > 4) {
+    throw new Error('Expected setup or list [station name]');
+  }
   // The CLI never connects to a remote database or reads Supabase credentials.
-  await mkdir(dirname(defaultDb), { recursive: true });
-  const db = new PGlite(defaultDb);
+  await mkdir(dirname(stationMasterDbPath), { recursive: true });
+  const db = new PGlite(stationMasterDbPath);
   try {
     if (action === 'setup') await setupStationMaster(db);
-    console.table(await listStations(db));
+    console.table(await listStations(db, process.argv[3] ?? null));
   } finally {
     await db.close();
   }
