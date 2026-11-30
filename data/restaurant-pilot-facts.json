@@ -56,5 +56,64 @@
       "has_counter_seating": true,
       "has_sofa_seating": true
     }
+  },
+  {
+    "venue": "sanrio-garden-ueno",
+    "source": "https://paselabo.pasela.co.jp/sanriocharacters-garden-cafe/",
+    "checkedOn": "2026-11-30",
+    "note": "通常の土曜日の営業時間。特定日の営業・空席は別途確認が必要。",
+    "hours": [
+      {
+        "weekday": 6,
+        "open": 600,
+        "close": 1260,
+        "food": 1200,
+        "drink": 1230
+      }
+    ]
+  },
+  {
+    "venue": "dandelion-kuramae",
+    "source": "https://dandelionchocolate-jp.com/pages/factory-cafe-kuramae",
+    "checkedOn": "2026-11-30",
+    "note": "通常の公表営業時間。臨時変更の可能性とラストオーダーは別。",
+    "hours": [
+      {
+        "weekday": 6,
+        "open": 600,
+        "close": 1140
+      }
+    ]
+  },
+  {
+    "venue": "umezono-asakusa",
+    "source": "https://www.asakusa-umezono.co.jp/inquily/",
+    "checkedOn": "2026-11-30",
+    "note": "店舗の通常の土日祝の公表時間。ラストオーダーは未確認。",
+    "restaurant": {
+      "name": "梅園 浅草本店",
+      "address": "東京都台東区浅草1-31-12",
+      "url": "https://www.asakusa-umezono.co.jp/shops/"
+    },
+    "hours": [
+      {
+        "weekday": 6,
+        "open": 600,
+        "close": 1080
+      }
+    ]
+  },
+  {
+    "venue": "umezono-asakusa",
+    "source": "https://www.kotsu.metro.tokyo.jp/pickup_information/magazine/fureai/web/thema/2026-02/",
+    "checkedOn": "2026-11-30",
+    "note": "都営浅草線の浅草A4出口からの徒歩目安。",
+    "access": [
+      {
+        "stationId": "toei:asakusa",
+        "exit": "A4",
+        "walkMinutes": 5
+      }
+    ]
   }
 ]

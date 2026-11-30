@@ -1,0 +1,161 @@
+[
+  {
+    "id": "dandelion-kuramae",
+    "name": "ダンデライオン・チョコレート ファクトリー＆カフェ蔵前",
+    "url": "https://www.dandelionchocolate-jp.com/pages/factory-cafe-kuramae",
+    "hours": [
+      {
+        "closed": false,
+        "weekday": 0,
+        "opensMin": 600,
+        "checkedOn": "2026-11-29",
+        "closesMin": 1140,
+        "localDate": null,
+        "sourceUrl": "https://www.dandelionchocolate-jp.com/pages/factory-cafe-kuramae",
+        "foodLastOrderMin": null,
+        "drinkLastOrderMin": null
+      },
+      {
+        "closed": false,
+        "weekday": 6,
+        "opensMin": 600,
+        "checkedOn": "2026-11-30",
+        "closesMin": 1140,
+        "localDate": null,
+        "sourceUrl": "https://dandelionchocolate-jp.com/pages/factory-cafe-kuramae",
+        "foodLastOrderMin": null,
+        "drinkLastOrderMin": null
+      }
+    ],
+    "access": [
+      {
+        "exit": "A0",
+        "station": "蔵前",
+        "sourceUrl": "https://www.kotsu.metro.tokyo.jp/pickup_information/magazine/fureai/web/thema/2026-02/",
+        "walkMinutes": 3
+      },
+      {
+        "exit": "A3",
+        "station": "蔵前",
+        "sourceUrl": "https://www.kotsu.metro.tokyo.jp/pickup_information/magazine/fureai/web/thema/2026-02/",
+        "walkMinutes": 3
+      }
+    ],
+    "maxTogether": [],
+    "features": [
+      {
+        "key": "has_counter_seating",
+        "available": true,
+        "sourceUrl": "https://prtimes.jp/main/html/rd/p/000000052.000033144.html"
+      },
+      {
+        "key": "has_sofa_seating",
+        "available": true,
+        "sourceUrl": "https://prtimes.jp/main/html/rd/p/000000052.000033144.html"
+      }
+    ]
+  },
+  {
+    "id": "sanrio-garden-ueno",
+    "name": "サンリオキャラクターズ ガーデンカフェ",
+    "url": "https://paselabo.pasela.co.jp/sanriocharacters-garden-cafe/",
+    "hours": [
+      {
+        "closed": false,
+        "weekday": 0,
+        "opensMin": 600,
+        "checkedOn": "2026-11-29",
+        "closesMin": 1140,
+        "localDate": null,
+        "sourceUrl": "https://paselabo.pasela.co.jp/sanriocharacters-garden-cafe/",
+        "foodLastOrderMin": 1080,
+        "drinkLastOrderMin": 1110
+      },
+      {
+        "closed": false,
+        "weekday": 6,
+        "opensMin": 600,
+        "checkedOn": "2026-11-30",
+        "closesMin": 1260,
+        "localDate": null,
+        "sourceUrl": "https://paselabo.pasela.co.jp/sanriocharacters-garden-cafe/",
+        "foodLastOrderMin": 1200,
+        "drinkLastOrderMin": 1230
+      }
+    ],
+    "access": [
+      {
+        "exit": "C6",
+        "station": "上野",
+        "sourceUrl": "https://paselabo.pasela.co.jp/sanriocharacters-garden-cafe/",
+        "walkMinutes": 1
+      }
+    ],
+    "maxTogether": [],
+    "features": [
+      {
+        "key": "baby_food_admitted",
+        "available": true,
+        "sourceUrl": "https://paselabo.pasela.co.jp/sanriocharacters-garden-cafe/"
+      },
+      {
+        "key": "child_tableware_available",
+        "available": true,
+        "sourceUrl": "https://paselabo.pasela.co.jp/sanriocharacters-garden-cafe/"
+      },
+      {
+        "key": "children_admitted",
+        "available": true,
+        "sourceUrl": "https://paselabo.pasela.co.jp/sanriocharacters-garden-cafe/"
+      },
+      {
+        "key": "has_counter_seating",
+        "available": true,
+        "sourceUrl": "https://paselabo.pasela.co.jp/sanriocharacters-garden-cafe/"
+      },
+      {
+        "key": "has_private_room",
+        "available": true,
+        "sourceUrl": "https://paselabo.pasela.co.jp/sanriocharacters-garden-cafe/"
+      },
+      {
+        "key": "has_table_seating",
+        "available": true,
+        "sourceUrl": "https://paselabo.pasela.co.jp/sanriocharacters-garden-cafe/"
+      },
+      {
+        "key": "kids_menu_available",
+        "available": true,
+        "sourceUrl": "https://paselabo.pasela.co.jp/sanriocharacters-garden-cafe/topics/2026/09/14/pricerevision/"
+      }
+    ]
+  },
+  {
+    "id": "umezono-asakusa",
+    "name": "梅園 浅草本店",
+    "url": "https://www.asakusa-umezono.co.jp/shops/",
+    "hours": [
+      {
+        "closed": false,
+        "weekday": 6,
+        "opensMin": 600,
+        "checkedOn": "2026-11-30",
+        "closesMin": 1080,
+        "localDate": null,
+        "sourceUrl": "https://www.asakusa-umezono.co.jp/inquily/",
+        "foodLastOrderMin": null,
+        "drinkLastOrderMin": null
+      }
+    ],
+    "access": [
+      {
+        "exit": "A4",
+        "station": "浅草",
+        "sourceUrl": "https://www.kotsu.metro.tokyo.jp/pickup_information/magazine/fureai/web/thema/2026-02/",
+        "walkMinutes": 5
+      }
+    ],
+    "maxTogether": [],
+    "features": []
+  }
+]

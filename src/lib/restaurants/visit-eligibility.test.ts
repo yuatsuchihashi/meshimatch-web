@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assessFeature, assessGroupSize, classifyVisit, type VisitFact } from './visit-eligibility.mjs';
+import { assessFeature, assessGroupSize, classifyVisit, type VisitFact } from './visit-eligibility';
 
 const observed = <T>(value: T): VisitFact<T> => ({value, source:'venue_confirmation', applicability:'current'});
 

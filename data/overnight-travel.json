@@ -1,0 +1,234 @@
+{
+  "scenario": {
+    "date": "2026-12-05",
+    "timezone": "Asia/Tokyo",
+    "meetingAt": "17:00",
+    "leaveAt": "18:00",
+    "description": "土曜の17時にカフェ集合。参加者3人は16:30にそれぞれ指定の大江戸線ホームにいると仮定。比較は乗車待ち＋直通乗車の目安＋店舗案内の徒歩目安。駅構内移動は含まず、帰路設定なし。 浅草梅園はアクセス情報を登録し、総移動時間は未確認。"
+  },
+  "participants": [
+    {
+      "id": "p-hongo",
+      "label": "参加者A",
+      "origin": {
+        "stationId": "n02:station:9b4fa2908488a7a8a972581a",
+        "label": "都営大江戸線 本郷三丁目（E08）"
+      },
+      "onward": null
+    },
+    {
+      "id": "p-shin-okachimachi",
+      "label": "参加者B",
+      "origin": {
+        "stationId": "n02:station:18d5edb0760d6d41c654a23c",
+        "label": "都営大江戸線 新御徒町（E10）"
+      },
+      "onward": null
+    },
+    {
+      "id": "p-ryogoku",
+      "label": "参加者C",
+      "origin": {
+        "stationId": "n02:station:eabf32f62211a55ccc787c88",
+        "label": "都営大江戸線 両国（E12）"
+      },
+      "onward": null
+    }
+  ],
+  "venues": [
+    {
+      "id": "dandelion-kuramae",
+      "name": "ダンデライオン・チョコレート ファクトリー＆カフェ蔵前",
+      "stationLinks": [
+        {
+          "stationId": "toei:kuramae",
+          "label": "都営大江戸線 蔵前（E11）",
+          "exit": "A6",
+          "walkMinutes": 7,
+          "sourceUrl": "https://www.kotsu.metro.tokyo.jp/pickup_information/magazine/fureai/web/thema/2026-02/"
+        }
+      ]
+    },
+    {
+      "id": "sanrio-garden-ueno",
+      "name": "サンリオキャラクターズ ガーデンカフェ",
+      "stationLinks": [
+        {
+          "stationId": "n02:station:6fb59b0680313a98560074fb",
+          "label": "都営大江戸線 上野御徒町（E09）",
+          "exit": "A5",
+          "walkMinutes": 4,
+          "sourceUrl": "https://paselabo.pasela.co.jp/sanriocharacters-garden-cafe/"
+        }
+      ]
+    },
+    {
+      "id": "umezono-asakusa",
+      "name": "梅園 浅草本店",
+      "stationLinks": [
+        {
+          "stationId": "toei:asakusa",
+          "label": "都営浅草線 浅草（A18）",
+          "exit": "A4",
+          "walkMinutes": 5,
+          "sourceUrl": "https://www.kotsu.metro.tokyo.jp/pickup_information/magazine/fureai/web/thema/2026-02/"
+        }
+      ]
+    }
+  ],
+  "journeys": [
+    {
+      "participantId": "p-hongo",
+      "venueId": "dandelion-kuramae",
+      "leg": "inbound",
+      "status": "estimate",
+      "mode": "rail",
+      "minutes": 18,
+      "railMinutes": 6,
+      "walkMinutes": 7,
+      "waitMinutes": 5,
+      "sourceUrls": [
+        "https://www.kotsu.metro.tokyo.jp/subway/timetable/oedo/E08BH.html",
+        "https://www.kotsu.metro.tokyo.jp/toei-guide/guide2026.pdf",
+        "https://www.kotsu.metro.tokyo.jp/pickup_information/magazine/fureai/web/thema/2026-02/",
+        "https://dandelionchocolate.jp/pages/factory-cafe-kuramae"
+      ],
+      "notes": "土休日標準時刻表の両国・大門方面 16:35発。16:30に乗車ホームにいる仮定。乗車時間は都営ガイドの目安を差分で計算（逆方向も同じ目安を仮置き）。都営交通の2026年案内のA6出口からの徒歩目安。 駅構内の移動、遅延、空席は含まない。"
+    },
+    {
+      "participantId": "p-shin-okachimachi",
+      "venueId": "dandelion-kuramae",
+      "leg": "inbound",
+      "status": "estimate",
+      "mode": "rail",
+      "minutes": 12,
+      "railMinutes": 2,
+      "walkMinutes": 7,
+      "waitMinutes": 3,
+      "sourceUrls": [
+        "https://www.kotsu.metro.tokyo.jp/subway/timetable/oedo/E10BH.html",
+        "https://www.kotsu.metro.tokyo.jp/toei-guide/guide2026.pdf",
+        "https://www.kotsu.metro.tokyo.jp/pickup_information/magazine/fureai/web/thema/2026-02/",
+        "https://dandelionchocolate.jp/pages/factory-cafe-kuramae"
+      ],
+      "notes": "土休日標準時刻表の両国・大門方面 16:33発。16:30に乗車ホームにいる仮定。乗車時間は都営ガイドの目安を差分で計算（逆方向も同じ目安を仮置き）。都営交通の2026年案内のA6出口からの徒歩目安。 駅構内の移動、遅延、空席は含まない。"
+    },
+    {
+      "participantId": "p-ryogoku",
+      "venueId": "dandelion-kuramae",
+      "leg": "inbound",
+      "status": "estimate",
+      "mode": "rail",
+      "minutes": 13,
+      "railMinutes": 2,
+      "walkMinutes": 7,
+      "waitMinutes": 4,
+      "sourceUrls": [
+        "https://www.kotsu.metro.tokyo.jp/subway/timetable/oedo/E12AH.html",
+        "https://www.kotsu.metro.tokyo.jp/toei-guide/guide2026.pdf",
+        "https://www.kotsu.metro.tokyo.jp/pickup_information/magazine/fureai/web/thema/2026-02/",
+        "https://dandelionchocolate.jp/pages/factory-cafe-kuramae"
+      ],
+      "notes": "土休日標準時刻表の飯田橋・都庁前方面 16:34発。16:30に乗車ホームにいる仮定。乗車時間は都営ガイドの目安を差分で計算（逆方向も同じ目安を仮置き）。都営交通の2026年案内のA6出口からの徒歩目安。 駅構内の移動、遅延、空席は含まない。"
+    },
+    {
+      "participantId": "p-hongo",
+      "venueId": "sanrio-garden-ueno",
+      "leg": "inbound",
+      "status": "estimate",
+      "mode": "rail",
+      "minutes": 11,
+      "railMinutes": 2,
+      "walkMinutes": 4,
+      "waitMinutes": 5,
+      "sourceUrls": [
+        "https://www.kotsu.metro.tokyo.jp/subway/timetable/oedo/E08BH.html",
+        "https://www.kotsu.metro.tokyo.jp/toei-guide/guide2026.pdf",
+        "https://paselabo.pasela.co.jp/sanriocharacters-garden-cafe/"
+      ],
+      "notes": "土休日標準時刻表の両国・大門方面 16:35発。16:30に乗車ホームにいる仮定。乗車時間は都営ガイドの目安を差分で計算（逆方向も同じ目安を仮置き）。店舗案内のA5出口からの徒歩目安。 駅構内の移動、遅延、空席は含まない。"
+    },
+    {
+      "participantId": "p-shin-okachimachi",
+      "venueId": "sanrio-garden-ueno",
+      "leg": "inbound",
+      "status": "estimate",
+      "mode": "rail",
+      "minutes": 9,
+      "railMinutes": 2,
+      "walkMinutes": 4,
+      "waitMinutes": 3,
+      "sourceUrls": [
+        "https://www.kotsu.metro.tokyo.jp/subway/timetable/oedo/E10AH.html",
+        "https://www.kotsu.metro.tokyo.jp/toei-guide/guide2026.pdf",
+        "https://paselabo.pasela.co.jp/sanriocharacters-garden-cafe/"
+      ],
+      "notes": "土休日標準時刻表の飯田橋・都庁前方面 16:33発。16:30に乗車ホームにいる仮定。乗車時間は都営ガイドの目安を差分で計算（逆方向も同じ目安を仮置き）。店舗案内のA5出口からの徒歩目安。 駅構内の移動、遅延、空席は含まない。"
+    },
+    {
+      "participantId": "p-ryogoku",
+      "venueId": "sanrio-garden-ueno",
+      "leg": "inbound",
+      "status": "estimate",
+      "mode": "rail",
+      "minutes": 14,
+      "railMinutes": 6,
+      "walkMinutes": 4,
+      "waitMinutes": 4,
+      "sourceUrls": [
+        "https://www.kotsu.metro.tokyo.jp/subway/timetable/oedo/E12AH.html",
+        "https://www.kotsu.metro.tokyo.jp/toei-guide/guide2026.pdf",
+        "https://paselabo.pasela.co.jp/sanriocharacters-garden-cafe/"
+      ],
+      "notes": "土休日標準時刻表の飯田橋・都庁前方面 16:34発。16:30に乗車ホームにいる仮定。乗車時間は都営ガイドの目安を差分で計算（逆方向も同じ目安を仮置き）。店舗案内のA5出口からの徒歩目安。 駅構内の移動、遅延、空席は含まない。"
+    },
+    {
+      "participantId": "p-hongo",
+      "venueId": "umezono-asakusa",
+      "leg": "inbound",
+      "status": "unknown",
+      "mode": null,
+      "minutes": null,
+      "railMinutes": null,
+      "walkMinutes": 5,
+      "waitMinutes": null,
+      "sourceUrls": [
+        "https://www.kotsu.metro.tokyo.jp/pickup_information/magazine/fureai/web/thema/2026-02/",
+        "https://www.asakusa-umezono.co.jp/shops/"
+      ],
+      "notes": "浅草線浅草A4出口から徒歩5分の案内のみ確認済み。大江戸線ホームから浅草線への乗換経路・構内移動・接続の待ち時間は未検証のため、合計時間は不明。"
+    },
+    {
+      "participantId": "p-shin-okachimachi",
+      "venueId": "umezono-asakusa",
+      "leg": "inbound",
+      "status": "unknown",
+      "mode": null,
+      "minutes": null,
+      "railMinutes": null,
+      "walkMinutes": 5,
+      "waitMinutes": null,
+      "sourceUrls": [
+        "https://www.kotsu.metro.tokyo.jp/pickup_information/magazine/fureai/web/thema/2026-02/",
+        "https://www.asakusa-umezono.co.jp/shops/"
+      ],
+      "notes": "浅草線浅草A4出口から徒歩5分の案内のみ確認済み。大江戸線ホームから浅草線への乗換経路・構内移動・接続の待ち時間は未検証のため、合計時間は不明。"
+    },
+    {
+      "participantId": "p-ryogoku",
+      "venueId": "umezono-asakusa",
+      "leg": "inbound",
+      "status": "unknown",
+      "mode": null,
+      "minutes": null,
+      "railMinutes": null,
+      "walkMinutes": 5,
+      "waitMinutes": null,
+      "sourceUrls": [
+        "https://www.kotsu.metro.tokyo.jp/pickup_information/magazine/fureai/web/thema/2026-02/",
+        "https://www.asakusa-umezono.co.jp/shops/"
+      ],
+      "notes": "浅草線浅草A4出口から徒歩5分の案内のみ確認済み。大江戸線ホームから浅草線への乗換経路・構内移動・接続の待ち時間は未検証のため、合計時間は不明。"
+    }
+  ]
+}

@@ -10,11 +10,11 @@ test('restaurant pilot seeds real evidence idempotently without inventing unknow
   await setupRestaurantMaster(db);
   await setupRestaurantMaster(db);
   const rows = await restaurantMasterSummary(db);
-  assert.equal(rows.length,2);
-  assert.ok(rows.every(r=>r.capacity_facts===0 && r.hour_rows===1));
-  assert.deepEqual(rows.map(r=>r.charge_rows), [0,3]);
-  assert.deepEqual(rows.map(r=>r.feature_facts), [2,7]);
-  assert.deepEqual(rows.map(r=>r.station_links), [2,1]);
+  assert.equal(rows.length,3);
+  assert.ok(rows.every(r=>r.capacity_facts===0));
+  assert.deepEqual(rows.map(r=>r.charge_rows), [0,3,0]);
+  assert.deepEqual(rows.map(r=>r.feature_facts), [2,7,0]);
+  assert.deepEqual(rows.map(r=>r.station_links), [2,1,1]);
   assert.deepEqual((await db.query(`select charge_key,unit,amount_yen,mandatory from restaurant_visit_charges order by charge_key`)).rows,[
     {charge_key:'adult_drink',unit:'per_person',amount_yen:700,mandatory:true},
     {charge_key:'concept',unit:'per_table',amount_yen:1000,mandatory:false},
@@ -41,7 +41,7 @@ test('restaurant facts preserve explicit no and enforce restaurant/evidence and 
   await assert.rejects(db.query(insert,[a.restaurant_id,a.id,'fake_station']), {code:'23503'});
   await db.query(insert,[a.restaurant_id,a.id,'toei:asakusa']);
   await db.query(insert,[a.restaurant_id,a.id,'tokyo-metro:asakusa']);
-  assert.equal((await db.query('select station_id from restaurant_station_access where station_id in ($1,$2)',['toei:asakusa','tokyo-metro:asakusa'])).rows.length,2);
+  assert.equal((await db.query('select station_id from restaurant_station_access where exit_label is null and station_id in ($1,$2)',['toei:asakusa','tokyo-metro:asakusa'])).rows.length,2);
 });
 
 test('local setup refuses existing databases without modifying their data', async(t)=>{

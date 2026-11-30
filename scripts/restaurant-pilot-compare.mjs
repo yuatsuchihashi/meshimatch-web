@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
-import { classifyVisit } from '../src/lib/restaurants/visit-eligibility.mts';
+import { classifyVisit } from '../src/lib/restaurants/visit-eligibility.ts';
 import { restaurantMasterDbPath } from './restaurant-master.mjs';
 
 const target = 18*60+10;
