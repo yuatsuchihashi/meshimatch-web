@@ -76,6 +76,7 @@ export function LocalHome({ signedIn }: { signedIn: boolean }) {
   return <main className={styles.screen}><div className={styles.shell}>
     <header className={styles.top}><span className={styles.brand}>meshimatch</span>{signedIn && <Link href="/home?view=account">アカウントの集まり</Link>}</header>
     <div className={styles.heading}><h1>自分の集まり</h1><Link className={styles.create} href="/instant"><Plus size={17}/>集まりを作る</Link></div>
+    <p><Link className={styles.action} href="/meetup">集合するお店を決める（上野・浅草・蔵前）<ArrowRight size={15}/></Link></p>
     {failed && <div className={styles.warning} role="status">一部の集まりを読み込めませんでした。<button type="button" onClick={reload}>もう一度読み込む</button></div>}
     {!entries && !failed && <p role="status">集まりを読み込み中…</p>}
     {entries && !entries.length && !failed && <section className={styles.empty}>
