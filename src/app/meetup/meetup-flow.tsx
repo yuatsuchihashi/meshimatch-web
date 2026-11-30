@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import Link from 'next/link';
 import { buildMeetupTravel, FIRST_MEETING, LAST_MEETING, ORIGINS, parseMeeting, type Origin } from '@/lib/meetup/local-transit';
 import { canChooseMeetupVenue, decideMeetup, type Need } from '@/lib/meetup/decision';
-import { meetupCriteriaKey, meetupInvitation } from '@/lib/meetup/invitation';
+import { meetupCriteriaKey, meetupInvitation, meetupInvitePreviewPath } from '@/lib/meetup/invitation';
 import { InvitationCard } from './invitation-card';
 import type { ReviewInput } from '@/lib/overnight-pilot/review-model';
 import s from './meetup.module.css';
@@ -132,7 +132,7 @@ export function MeetupFlow({input}:{input:ReviewInput}){
       {!!result.excluded.length&&<section className={s.panel}><h2>条件に合わない</h2>{result.excluded.map(v=><div key={v.id}><h3>{v.name}</h3><p>{v.failed.join('、')}</p></div>)}</section>}
     </div>}
     {stage==='chosen'&&chosen&&invite&&<section className={s.panel}>
-      <InvitationCard key={chosen.id} invite={invite}/>
+      <InvitationCard key={chosen.id} invite={invite} previewPath={meetupInvitePreviewPath(chosen.id,time,guests.length)}/>
       {!!chosen.missing.length&&<p className={s.small}>自分で確認した条件：{chosen.missing.join('、')}</p>}
       <p className={s.small}>この画面でお店を選んだだけです。予約や友だちへの送信はしていません。</p>
     </section>}
