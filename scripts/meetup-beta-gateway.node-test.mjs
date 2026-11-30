@@ -46,6 +46,7 @@ test('private gateway requires credentials and limits routes and host-side heade
   const initial=await req(invite,{authorized:false});
   assert.equal(initial.statusCode,401);
   assert.equal(initial.headers['www-authenticate'],undefined);
+  assert.equal(initial.headers['referrer-policy'],'same-origin');
   assert.match(initial.body,/name="password"/);
   assert.match(initial.body,/item=test&amp;view=guest/);
   const login=(password,next=invite,originHeader=origin)=>req('/beta-access',{
@@ -56,6 +57,7 @@ test('private gateway requires credentials and limits routes and host-side heade
   assert.equal(rejected.statusCode,401);
   assert.equal(rejected.headers['set-cookie'],undefined);
   assert.equal((await login(accessCode,invite,'https://elsewhere.example')).statusCode,403);
+  assert.equal((await login(accessCode,invite,'null')).statusCode,403);
   assert.equal((await login(accessCode,'//elsewhere.example')).headers.location,'/home');
   const loggedIn=await login(accessCode);
   assert.equal(loggedIn.statusCode,303);

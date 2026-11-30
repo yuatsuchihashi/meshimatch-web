@@ -64,6 +64,9 @@ export function createBetaGateway({accessCode,origin,upstreamPort}){
     const path=target.split('?')[0];
     const showLogin=(next,incorrect=false)=>fail(401,loginPage(safeTarget(next),incorrect),{
       'Content-Type':'text/html; charset=utf-8',
+      // A native form POST can otherwise carry Origin: null with no-referrer.
+      // Preserve the same-origin check without sending an external referrer.
+      'Referrer-Policy':'same-origin',
       'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
       'X-Content-Type-Options':'nosniff',
     });
