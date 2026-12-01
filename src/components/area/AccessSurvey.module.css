@@ -21,3 +21,11 @@
 .stationResults button:hover, .stationResults button:focus-visible { background:#edf3e6; }
 .stationResults button small, .selectedDetails { font-size:13px; color:#515e4a; overflow-wrap:anywhere; }
 .selectedDetails { margin:3px 0 6px; }
+.coverage,.coverageWarning { margin:4px 0 0; font-size:13px; line-height:1.5; overflow-wrap:anywhere; }
+.coverage { color:#36583b; }
+.coverageWarning { color:#725019; }
+.stationGroup { min-width:0; }
+.stationGroup > button { width:100%; }
+.stationGroupChoices { display:grid; min-width:0; gap:4px; border:0; padding:4px 0 4px 12px; margin:4px 0; }
+.stationGroupChoices legend { font-size:13px; color:#515e4a; padding:0 0 3px; }
+.stationGroupChoices button { overflow-wrap:anywhere; }

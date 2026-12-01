@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { findCatalogStations } from './station-catalog';
-import { recommendRailAreas } from './rail-area-recommendations';
+import { railEndpointCoverage, recommendRailAreas } from './rail-area-recommendations';
 
 const id=(name:string,operator='東急電鉄')=>findCatalogStations(name).find(s=>s.name===name&&s.operator===operator)!.id;
 const origins=[{originStationId:id('都立大学')},{originStationId:id('沼部')}];
@@ -43,4 +43,32 @@ it('does not force a transfer when an endpoint is an interchange',()=>{
   if(result.status!=='ranked') return;
   expect(result.candidates).toHaveLength(1);
   expect(result.candidates[0].journeys[0].outbound).toMatchObject({stops:3, transfers:0,lines:['東横線']});
+});
+
+it.each([
+  ['南武線','jr-nambu-tokyu-musashi-kosugi'],
+  ['東海道線','jr-yokosuka-tokyu-musashi-kosugi'],
+] as const)('uses the official JR %s walking interchange on both outward and onward legs', (line,kind)=>{
+  const jr=findCatalogStations('武蔵小杉').find(s=>s.name==='武蔵小杉'&&s.operator==='東日本旅客鉄道'&&s.lines.includes(line))!.id;
+  const tokyu=id('武蔵小杉');
+  expect(railEndpointCoverage(jr)).toBe('walk-connection');
+  expect(railEndpointCoverage(tokyu)).toBe('direct');
+  const result=recommendRailAreas([{originStationId:jr,onwardStationId:jr}],[tokyu,id('自由が丘')]);
+  if(result.status!=='ranked') throw Error('Expected supported JR walking connection');
+  const hub=result.candidates.find(candidate=>candidate.stationId===tokyu)!;
+  const hubLeg={stops:0,transfers:1,walkingInterchange:kind,lines:[],transferStations:['武蔵小杉（JR・東急間の徒歩連絡）']};
+  expect(hub.journeys).toEqual([{outbound:hubLeg,onward:hubLeg}]);
+  expect(hub.totalTransfers).toBe(2);
+  const jiyugaoka=result.candidates.find(candidate=>candidate.stationName==='自由が丘')!;
+  expect(jiyugaoka.worstStops).toBe(4);
+  expect(jiyugaoka.worstTransfers).toBe(1);
+  expect(jiyugaoka.journeys[0].outbound.lines).toEqual(['東横線']);
+  expect(jiyugaoka.journeys[0].onward?.walkingInterchange).toBe(kind);
+  expect(JSON.stringify(result)).not.toMatch(/minutes|duration/);
+});
+
+it('does not imply JR routing at other officially interchanging stations',()=>{
+  const kamata=id('蒲田','東日本旅客鉄道');
+  expect(railEndpointCoverage(kamata)).toBe('unsupported');
+  expect(recommendRailAreas([{originStationId:kamata}])).toEqual({status:'unsupported',stationIds:[kamata]});
 });

@@ -79,6 +79,34 @@ async function checkRealStationFlow(){
   await api('area-polls/'+railPoll.id,'PATCH',{action:'confirm',token:guests[0].token,areaId:shibuya.areaId},403);
   const {poll:selectedRail}=await api('area-polls/'+railPoll.id,'PATCH',{action:'confirm',token:railHost,areaId:shibuya.areaId});
   assert.equal(selectedRail.railSelectedLabel,'渋谷');
+
+  const kosugiRecords=data.stations.filter(row=>row[1]==='武蔵小杉');
+  assert.equal(kosugiRecords.length,3);
+  for(const kosugi of kosugiRecords){
+    const {poll}=await api('area-polls','POST',{
+      cityId:'tokyo',expectedCount:2,mode:'食事',shopPlan:'skip',method:'station-catalog',
+    },201);
+    const path='area-polls/'+poll.id;
+    await api(path,'PATCH',{action:'respond',...guests[0],origin:hiroo,onward:'unknown'});
+    await api(path,'PATCH',{action:'respond',...guests[1],origin:kosugi[0],onward:'unknown'});
+    const {poll:resolved}=await api(path);
+    assert.equal(resolved.railRouting.status,'ranked');
+    const balanced=resolved.railRouting.options.find(x=>x.stationLabel==='都立大学');
+    assert.equal(balanced.travelSummary.worstStops,5);
+    assert.equal(balanced.travelSummary.totalStops,10);
+    assert.equal(balanced.travelSummary.totalTransfers,data.opNames[kosugi[2]]==='東急電鉄'?1:2);
+    // A Tokyu endpoint can independently be a public destination candidate.
+    // Private endpoint fields and JR-only platform IDs must never be serialized.
+    for(const privateValue of [hiroo,...(data.opNames[kosugi[2]]==='東急電鉄'?[]:[kosugi[0]]),guests[0].token,guests[1].token,
+      '"origin"','"onward"','"walkingInterchange"','"journeys"'])
+      assert(!JSON.stringify(resolved).includes(privateValue));
+    const uncovered=data.stations.find(row=>row[1]==='新宿'&&data.opNames[row[2]]==='東日本旅客鉄道');
+    assert(uncovered);
+    await api(path,'PATCH',{action:'respond',...guests[1],origin:kosugi[0],onward:uncovered[0]});
+    const {poll:unsupported}=await api(path);
+    assert.deepEqual(unsupported.railRouting,{status:'unsupported'});
+    assert(!JSON.stringify(unsupported).includes(uncovered[0]));
+  }
 }
 async function checkRealMealFlow(){
   const {poll,hostToken}=await api('schedules','POST',{title:'上野・実店舗 QA',shopPlan:'adjust',placePlan:'known',timezone:'Asia/Tokyo',expectedCount:2,

@@ -1,12 +1,16 @@
 import { findCatalogStations } from './station-catalog';
+import { railStationInterchangeGroups } from './rail-station-interchanges';
 
 export const railTopologySources = [
   { name:'東急電鉄 路線図', url:'https://www.tokyu.co.jp/railway/map/' },
+  { name:'東急電鉄 武蔵小杉駅の乗り換え案内', url:'https://www.tokyu.co.jp/area/musashi-kosugi/station/' },
+  { name:'JR東日本 武蔵小杉駅構内図', url:'https://www.jreast.co.jp/estation/stations/1527.html' },
+  { name:'JR東日本・川崎市 武蔵小杉駅周辺の案内図', url:'https://www.jreast.co.jp/press/2018/yokohama/20180717_y01.pdf#page=1' },
   { name:'東京メトロ 日比谷線', url:'https://www.tokyometro.jp/station/line_hibiya/index.html' },
 ] as const;
 
 // Official station order, not samples of travel times. Each adjacent pair is one
-// interstation section; no express, through-service, timed wait or street walking.
+// interstation section. No express, through-service, timed wait or general street-walking routes.
 const lines = [
   { id:'TY', name:'東横線', operator:'東急電鉄', stations:'渋谷 代官山 中目黒 祐天寺 学芸大学 都立大学 自由が丘 田園調布 多摩川 新丸子 武蔵小杉 元住吉 日吉 綱島 大倉山 菊名 妙蓮寺 白楽 東白楽 反町 横浜' },
   { id:'TM', name:'東急多摩川線', operator:'東急電鉄', stations:'多摩川 沼部 鵜の木 下丸子 武蔵新田 矢口渡 蒲田' },
@@ -20,7 +24,16 @@ type Station = { id:string; name:string };
 type Node = { station:Station; line:Line; edges:Edge[] };
 type Edge = { to:Node; stops:number; transfers:number };
 type Cost = { stops:number; transfers:number };
-type RailPath = Cost & { lines:string[]; transferStations:string[] };
+type WalkingInterchange = 'jr-nambu-tokyu-musashi-kosugi' | 'jr-yokosuka-tokyu-musashi-kosugi';
+type RailPath = Cost & { lines:string[]; transferStations:string[]; walkingInterchange?:WalkingInterchange };
+type JrInterchange = { kind:WalkingInterchange; platformLabel:string; tokyuStationId:string };
+const [musashiKosugiGroup,nakameguroGroup]=railStationInterchangeGroups;
+const [tokyuMusashiKosugi,...jrMusashiKosugi]=musashiKosugiGroup.members;
+export const musashiKosugiJrInterchanges: ReadonlyMap<string, JrInterchange> = new Map(
+  jrMusashiKosugi.map(member=>[member.stationId,{
+    kind:member.walkingConnection,platformLabel:member.label,tokyuStationId:tokyuMusashiKosugi.stationId,
+  }]),
+);
 const nodesByStation = new Map<string,Node[]>();
 const nodesByLineStation = new Map<string,Node>();
 const stationCandidates = new Map<string,Station>();
@@ -108,14 +121,32 @@ export type RailRecommendation =
 
 // A departure or arrival at the shared 中目黒 station can use either line.
 // A journey continuing through 中目黒 must traverse the explicit transfer edge.
-const nakameguroIds=[...stationCandidates.values()].filter(station=>station.name==='中目黒').map(station=>station.id);
+const nakameguroIds:string[]=nakameguroGroup.members.map(member=>member.stationId);
 function mapJourneyStation(id:string){ return nakameguroIds.includes(id)?nakameguroIds[0]:id; }
+// JR endpoints are pendant walking edges terminating at the Tokyu station, not
+// interchangeable IDs or JR rail links. Add one explicit interchange on each
+// affected leg. A walk-only leg to the Tokyu meeting point still counts as one.
+export function railEndpointCoverage(id:string): 'direct'|'walk-connection'|'unsupported' {
+  if(nodesByStation.has(id)) return 'direct';
+  if(musashiKosugiJrInterchanges.has(id)) return 'walk-connection';
+  return 'unsupported';
+}
+function endpointRailStation(id:string){ return mapJourneyStation(musashiKosugiJrInterchanges.get(id)?.tokyuStationId??id); }
+function includeEndpointWalk(path:RailPath,id:string,outbound:boolean):RailPath {
+  const interchange=musashiKosugiJrInterchanges.get(id);
+  const orderedStations=outbound ? path.transferStations : [...path.transferStations].reverse();
+  const orderedLines=outbound ? path.lines : [...path.lines].reverse();
+  if(!interchange) return outbound ? path : {...path,transferStations:orderedStations,lines:orderedLines};
+  const transfer='武蔵小杉（JR・東急間の徒歩連絡）';
+  return {...path,transfers:path.transfers+1,walkingInterchange:interchange.kind,
+    transferStations:outbound ? [transfer,...orderedStations] : [...orderedStations,transfer],lines:orderedLines};
+}
 export function recommendRailAreas(participants:readonly RailStationParticipant[],candidateStations?:readonly string[]):RailRecommendation {
   const needed=[...new Set(participants.flatMap(({originStationId,onwardStationId})=>onwardStationId?[originStationId,onwardStationId]:[originStationId]))];
-  const stationIds=needed.filter(id=>!nodesByStation.has(id));
+  const stationIds=needed.filter(id=>railEndpointCoverage(id)==='unsupported');
   if(!participants.length||stationIds.length) return {status:'unsupported',stationIds};
   const cache=new Map<string,Map<string,RailPath>>();
-  for(const endpoint of needed.map(mapJourneyStation)){
+  for(const endpoint of needed.map(endpointRailStation)){
     if(!cache.has(endpoint)) cache.set(endpoint,shortestPaths(nakameguroIds.includes(endpoint)?nakameguroIds:[endpoint]));
   }
   const candidates:RailAreaCandidate[]=[];
@@ -124,15 +155,14 @@ export function recommendRailAreas(participants:readonly RailStationParticipant[
     const station=stationCandidates.get(stationId);
     if(!station) continue;
     // Search once per participant station, rather than once per candidate.
-    const lookup=(id:string)=>cache.get(mapJourneyStation(id))?.get(stationId);
+    const lookup=(id:string)=>cache.get(endpointRailStation(id))?.get(stationId);
     const journeys:RailAreaCandidate['journeys']=[];
     for(const {originStationId,onwardStationId} of participants){
       const path=lookup(originStationId);
       const onward=onwardStationId ? lookup(onwardStationId) : null;
       if(!path||(onwardStationId&&!onward)) break;
-      journeys.push({outbound:path,onward:onward ? {
-        ...onward,lines:[...onward.lines].reverse(),transferStations:[...onward.transferStations].reverse(),
-      } : null});
+      journeys.push({outbound:includeEndpointWalk(path,originStationId,true),onward:onward&&onwardStationId
+        ? includeEndpointWalk(onward,onwardStationId,false) : null});
     }
     if(journeys.length!==participants.length) continue;
     const legs=journeys.flatMap(({outbound,onward})=>onward?[outbound,onward]:[outbound]);
