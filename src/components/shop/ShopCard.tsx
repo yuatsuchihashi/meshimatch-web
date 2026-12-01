@@ -22,7 +22,8 @@ export function ShopCard({ candidate, config, children }: { candidate: ShopCandi
   const { shop } = candidate;
   const mealVenue=candidate.source==='verified-pilot'?(config.catalog==='jiyugaoka-real'?jiyugaokaMealVenue:uenoMealVenue)(shop.id):undefined;
   if(candidate.source==='verified-pilot')return <article className={css.panel}>
-    <p className={css.note}>実店舗の試用 · 公式情報</p><h3>{shop.name}</h3><p>{candidate.groupReason}</p>
+    <p className={css.note}>実店舗の試用 · {candidate.priceReference?'価格は店舗で要確認':'公開情報'}</p><h3>{shop.name}</h3><p>{candidate.groupReason}</p>
+    {config.catalog==='jiyugaoka-real'&&<p className={css.note}>集合の目安：自由が丘駅</p>}
     {mealVenue&&<p className={css.note}>{mealVenue.address} · {mealVenue.hoursLabel}</p>}
     {shop.menus.length>0&&<details className={css.menu}><summary>公式メニューの価格例</summary><ul>{shop.menus.map(m=><li key={m.name}>
       <span>{m.name}<small>{formatDiscoveryPrice(config,m.price)}</small></span>

@@ -167,7 +167,9 @@ async function checkJiyugaokaRailToMeal(){
   assert.equal(shops.config.areaId,'jiyugaoka');
   assert.equal(shops.config.catalog,'jiyugaoka-real');
   assert(shops.participants.every(x=>x.answered));
-  assert.deepEqual(shops.candidates.map(x=>x.shopId).sort(),['matsuya-jiyugaoka','ootoya-jiyugaoka-minami']);
+  assert.equal(shops.candidates.length,12);
+  assert.equal(shops.candidates.filter(x=>x.priceReference).length,5);
+  assert(shops.candidates.some(x=>x.shopId==='matsuya-jiyugaoka')&&shops.candidates.some(x=>x.shopId==='ootoya-jiyugaoka-minami'));
   assert(shops.candidates.every(x=>x.source==='verified-pilot'&&x.shop.areaId==='jiyugaoka'));
   const venueId=shops.candidates[0].shopId;
   const decision={action:'confirm',contextKey:shops.contextKey,shortlistVersion:shops.shortlistVersion,shopId:venueId};

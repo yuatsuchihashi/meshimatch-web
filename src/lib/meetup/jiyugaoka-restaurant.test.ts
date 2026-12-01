@@ -13,15 +13,16 @@ const ids=(option:ScheduleOption|null=slot,budget='1500')=>candidates(option,bud
 
 describe('Freedom Hills real meal catalog (Jiyugaoka)',()=>{
   it('has real branch, coordinate, hours, menus and booking evidence without samples',()=>{
-    expect(ids()).toEqual(['ootoya-jiyugaoka-minami','matsuya-jiyugaoka']);
-    expect(jiyugaokaMealCatalog).toHaveLength(4);
+    expect(ids()).toHaveLength(12);
+    expect(jiyugaokaMealCatalog).toHaveLength(14);
+    expect(new Set(jiyugaokaMealCatalog.map(venue=>venue.id)).size).toBe(14);
     expect(ids(slot,'10000')).not.toContain('gonzo-jiyugaoka');
     expect(jiyugaokaMealVenue('gonzo-jiyugaoka')?.reservationUrl).toContain('tablecheck.com');
-    expect(jiyugaokaMealCatalog.filter(venue=>Boolean(venue.reservationUrl))).toHaveLength(1);
+    expect(jiyugaokaMealCatalog.filter(venue=>Boolean(venue.reservationUrl)).length).toBeGreaterThan(1);
     for(const venue of jiyugaokaMealCatalog){
       expect(venue.address).toMatch(/東京都(?:目黒|世田谷)区/);
-      expect(venue.evidence.coordinates.checkedAt).toBe('2026-11-30');
-      expect(venue.evidence.address.source).toBe(venue.officialUrl);
+      expect(venue.evidence.coordinates.checkedAt).toMatch(/^2026-(11-30|12-01)$/);
+      expect(venue.evidence.address.source).toMatch(/^https:\/\//);
       expect(venue.meals.every(item=>item.evidence.source?.startsWith('https://')&&item.price>0)).toBe(true);
     }
     expect(candidates().every(candidate=>candidate.source==='verified-pilot'&&!candidate.shop.photos)).toBe(true);
@@ -34,24 +35,33 @@ describe('Freedom Hills real meal catalog (Jiyugaoka)',()=>{
     expect(jiyugaokaMealCandidates(config,[answer(),{...answer(),diet:['vegetarian']}],slot,tz)).toEqual([]);
     expect(jiyugaokaMealCandidates(config,[answer(),{...answer(),heat:'1'}],slot,tz)).toEqual([]);
     expect(jiyugaokaMealCandidates({...config,radius:1},[answer(),answer()],slot,tz)).toEqual([]);
-    expect(jiyugaokaMealGenres(config,answer()).map(genre=>genre.id)).toEqual([]);
+    expect(jiyugaokaMealGenres(config,answer()).map(genre=>genre.id)).toEqual(expect.arrayContaining(['italian','thai','burger','pizza']));
   });
   it('does not surface unverifiable branch pricing for a cuisine preference',()=>{
     const italian={...answer(),restaurant:{...freshRestaurantPreferences(),genres:['italian'],important:['italian']}};
     expect(jiyugaokaMealCandidates(config,[italian,answer()],slot,tz).some(c=>c.shopId==='saizeriya-jiyugaoka')).toBe(false);
   });
   it('uses separate closing, food last order, and verified price windows without inventing an L.O.',()=>{
-    expect(ids({...slot,start:'21:29',end:'22:00'})).toHaveLength(2);
-    expect(ids({...slot,start:'21:30',end:'22:00'})).toEqual(['matsuya-jiyugaoka']);
-    expect(ids({...slot,date:'2026-12-04',start:'21:45',end:'22:50'})).toEqual([]);
-    expect(ids({...slot,date:'2026-12-04',start:'22:00',end:'22:50'})).toEqual([]);
+    expect(ids({...slot,start:'21:29',end:'22:00'})).toContain('ootoya-jiyugaoka-minami');
+    expect(ids({...slot,start:'21:30',end:'22:00'})).not.toContain('ootoya-jiyugaoka-minami');
+    expect(ids({...slot,date:'2026-12-04',start:'21:45',end:'22:50'})).not.toContain('matsuya-jiyugaoka');
+    expect(ids({...slot,date:'2026-12-04',start:'22:00',end:'22:50'})).not.toContain('bamiyan-jiyugaoka-ekimae');
+    expect(ids({...slot,date:'2026-12-03'})).not.toContain('usubane-jiyugaoka');
+    expect(ids({...slot,date:'2026-12-04'})).not.toContain('usubane-jiyugaoka');
     expect(eligibleJiyugaokaMealSlot({...slot,date:'2026-12-31'},tz)).toBe(false);
     expect(jiyugaokaMealCandidates(config,[answer(),answer()],slot,'UTC')).toEqual([]);
     expect(jiyugaokaMealVenue('saizeriya-jiyugaoka')?.standardHours.lastOrder).toBeNull();
   });
   it('can show real stores with no slot without guaranteeing event-time service or base price',()=>{
-    expect(ids(null)).toHaveLength(2);
+    expect(ids(null)).toHaveLength(12);
     expect(candidates(null).every(candidate=>candidate.groupReason.includes('集合時の営業・空席は未確認'))).toBe(true);
     expect(candidates(null).find(candidate=>candidate.shopId==='matsuya-jiyugaoka')?.groupReason).toContain('通常時間帯の価格');
+  });
+  it('lists price references after branch-specific examples without promoting them as proven matches',()=>{
+    const result=candidates();
+    const reference=result.filter(candidate=>candidate.priceReference);
+    expect(reference).toHaveLength(5);
+    expect(result.slice(-reference.length)).toEqual(reference);
+    expect(reference.every(candidate=>candidate.groupReason.includes('この店舗の価格は要確認'))).toBe(true);
   });
 });

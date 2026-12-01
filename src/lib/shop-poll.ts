@@ -15,6 +15,7 @@ export interface ShopCandidate {
   shop: DiscoveryShop;
   recommended: boolean;
   source?: 'verified-pilot';
+  priceReference?: true;
   groupReason: string;
 }
 
