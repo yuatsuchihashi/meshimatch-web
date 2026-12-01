@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { Check, RotateCcw } from 'lucide-react';
+import { useId, useState } from 'react';
+import { Check, ChevronDown, RotateCcw } from 'lucide-react';
 import { suggestionLink } from '@/lib/area-access';
 import { InvitationCard } from '@/app/meetup/invitation-card';
 import inviteCss from '@/app/meetup/meetup.module.css';
@@ -17,13 +17,14 @@ export function ShopResults({ poll, hostToken, onUpdate, refresh }: {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [showAllJiyugaoka, setShowAllJiyugaoka] = useState(false);
+  const moreCandidatesId = useId();
   const selected = poll.candidates.find(candidate => candidate.shopId === poll.selectedShopId);
   const invite = sharedShopInvitation(poll);
   const realCatalog = Boolean(poll.config.catalog);
   const jiyugaoka = poll.config.catalog==='jiyugaoka-real';
-  const visibleCandidates = jiyugaoka&&!showAllJiyugaoka ? poll.candidates.slice(0,5) : poll.candidates;
-  const hiddenJiyugaoka = jiyugaoka ? Math.max(0,poll.candidates.length-5) : 0;
+  const initialLimit = 5;
+  const visibleCandidates = jiyugaoka ? poll.candidates.slice(0, initialLimit) : poll.candidates;
+  const remainingCandidates = jiyugaoka ? poll.candidates.slice(initialLimit) : [];
   async function decide(action: 'confirm' | 'reopen', shopId?: string) {
     if (!hostToken || busy) return;
     setBusy(true);
@@ -41,6 +42,10 @@ export function ShopResults({ poll, hostToken, onUpdate, refresh }: {
     </button>
     <button type="button" className={css.textButton} onClick={() => setConfirming(null)} disabled={busy}>キャンセル</button>
   </div>;
+  const renderCandidates = (candidates: ShopPoll['candidates']) => <div className={css.cards}>{candidates.map(candidate => <ShopCard key={candidate.shopId} candidate={candidate} config={poll.config}>
+          {hostToken && (confirming === candidate.shopId ? confirmation(`${candidate.shop.name}に決めますか？${candidate.priceReference?' 店舗での価格は未確認です。':''}`, 'confirm', candidate.shopId)
+            : <button type="button" className={css.select} disabled={busy} onClick={() => setConfirming(candidate.shopId)}>このお店にする</button>)}
+        </ShopCard>)}</div>;
   return <section className={css.results}>
     {error && <p role="alert" className={css.error}>{error}</p>}
     {selected ? <>
@@ -54,16 +59,20 @@ export function ShopResults({ poll, hostToken, onUpdate, refresh }: {
     </> : <>
       <h2>みんなのお店候補{jiyugaoka&&poll.candidates.length>0&&`（${poll.candidates.length}軒）`}</h2>
       {poll.candidates.length > 0 ? <>
-        <p className={css.sub}>{hostToken ? (realCatalog && poll.config.mode==='食事' ? 'メニューと公式情報を見比べて、集まるお店を選んでください。' : '写真とメニューを見比べて、集まるお店を選んでください。') : '幹事がお店を決めると、ここに表示されます。'}</p>
+        <p className={css.sub}>{hostToken ? (realCatalog && poll.config.mode==='食事' ? 'お店の雰囲気とメニューを見比べて、集まるお店を選んでください。' : '写真とメニューを見比べて、集まるお店を選んでください。') : '幹事がお店を決めると、ここに表示されます。'}</p>
         {jiyugaoka&&poll.candidates.some(c=>c.priceReference)&&<p className={css.note}>「価格は店舗で要確認」のお店は、公式の標準価格だけを確認しています。</p>}
-        <div className={css.cards}>{visibleCandidates.map(candidate => <ShopCard key={candidate.shopId} candidate={candidate} config={poll.config}>
-          {hostToken && (confirming === candidate.shopId ? confirmation(`${candidate.shop.name}に決めますか？${candidate.priceReference?' 店舗での価格は未確認です。':''}`, 'confirm', candidate.shopId)
-            : <button type="button" className={css.select} disabled={busy} onClick={() => setConfirming(candidate.shopId)}>このお店にする</button>)}
-        </ShopCard>)}</div>
-        {hiddenJiyugaoka>0&&<button type="button" className={css.textButton} aria-expanded={showAllJiyugaoka}
-          onClick={()=>setShowAllJiyugaoka(value=>!value)}>
-          {showAllJiyugaoka?'最初の5軒だけ表示':`ほかの候補${hiddenJiyugaoka}軒も見る`}
-        </button>}
+        {remainingCandidates.length > 0 && <p className={css.candidateCount}>
+          まず{visibleCandidates.length}軒を表示。<a href={`#${moreCandidatesId}`}>残り{remainingCandidates.length}軒へ</a>
+        </p>}
+        {renderCandidates(visibleCandidates)}
+        {remainingCandidates.length > 0 && <details className={css.moreCandidates}>
+          <summary id={moreCandidatesId} className={css.moreCandidatesToggle}>
+            <span className={css.moreClosed}>残り{remainingCandidates.length}軒を見る</span>
+            <span className={css.moreOpen}>追加の候補を閉じる</span>
+            <ChevronDown size={21} aria-hidden="true"/>
+          </summary>
+          {renderCandidates(remainingCandidates)}
+        </details>}
       </> : <div className={css.panel}><h3>今の条件に合うお店がありません</h3>
         <p>{realCatalog?'この試用範囲で、全員が利用できると確認できる候補はありません。':'このエリアのサンプル店舗では、全員の必須条件に合う候補が見つかりませんでした。'}</p>
         <p>入力を確かめたい方は、自分の回答を見直せます。</p>

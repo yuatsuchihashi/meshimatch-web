@@ -95,3 +95,60 @@
 
 .step { color: #426249; font-size: .9rem; font-weight: 700; margin: 0 0 10px; }
 .manage { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: #31543d; font-weight: 700; }
+
+.candidateCount { margin: 0 0 3px; color: #526459; font-size: .9rem; }
+.candidateCount a { color: #37563e; font-weight: 700; text-decoration: underline; text-underline-offset: .18em; }
+.moreCandidates { margin-top: 5px; }
+.moreCandidatesToggle {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 54px; padding: 12px 17px; border: 2px solid #6b8464; border-radius: 16px;
+  background: #e9f0e0; color: #304d35; font-weight: 750; cursor: pointer;
+  list-style: none; scroll-margin-top: 18px;
+}
+.moreCandidatesToggle::-webkit-details-marker { display: none; }
+.moreCandidatesToggle:hover { background: #dce9d3; }
+.moreCandidatesToggle:focus-visible, .candidateCount a:focus-visible { outline: 2px solid #304d35; outline-offset: 3px; }
+.moreCandidatesToggle svg { flex-shrink: 0; }
+.moreOpen, .moreCandidates[open] .moreClosed { display: none; }
+.moreCandidates[open] .moreOpen { display: inline; }
+.moreCandidates[open] .moreCandidatesToggle svg { transform: rotate(180deg); }
+.moreCandidates .cards { margin-top: 12px; }
+
+.venueCard {
+  min-width: 0; background: #fffefa; border: 1px solid #dbe1d5;
+  border-radius: 20px; padding: 16px; box-shadow: 0 4px 14px #242e1f0b;
+}
+.venueHead { display: grid; grid-template-columns: 50px minmax(0, 1fr); align-items: start; gap: 11px; }
+.venueHead h3 { overflow-wrap: anywhere; }
+.venueIcon {
+  width: 50px; height: 50px; display: grid; place-items: center;
+  border-radius: 14px; color: #475c41; background: #edf3e5;
+}
+.venueIcon[data-category='spice'] { color: #974822; background: #faebde; }
+.venueIcon[data-category='pizza'] { color: #8b493f; background: #f7e6df; }
+.venueIcon[data-category='burger'] { color: #7a551b; background: #f7edd7; }
+.venueIcon[data-category='noodles'] { color: #685577; background: #efe8f2; }
+.venueGenre { color: #51634a; font-size: .78rem; font-weight: 700; margin: 0 0 2px; }
+.venueStation, .venueLinks a { display: inline-flex; align-items: center; gap: 5px; color: #37563e; }
+.venueStation { min-height: 30px; font-size: .8rem; text-decoration: underline; text-underline-offset: .2em; }
+.venueVibe { font-size: .9rem; line-height: 1.55; margin: 10px 0; }
+.venueVibe p { margin: 0; }
+.venueTags { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 0; list-style: none; padding: 0; }
+.venueTags li { border-radius: 10px; padding: 3px 8px; background: #edf2e7; font-size: .75rem; color: #37563e; font-weight: 650; }
+.venuePrice {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px;
+  background: #f5f3ec; padding: 9px 11px; border-radius: 10px; font-size: .8rem;
+}
+.venuePrice strong { font-size: 1rem; }
+.venuePrice small { flex-basis: 100%; font-size: .78rem; overflow-wrap: anywhere; }
+.venuePriceWarning { color: #784522; font-weight: 650; }
+.venueLinks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.venueLinks a {
+  border: 1px solid #cbd7c6; border-radius: 9px; font-size: .79rem;
+  font-weight: 650; padding: 5px 8px; min-height: 44px; text-decoration: none;
+}
+.venueLinks a:hover { background: #edf2e7; text-decoration: underline; }
+.venueCard details p { margin: 4px 0 9px; line-height: 1.55; overflow-wrap: anywhere; }
+.venueCard details a { color: #37563e; text-decoration: underline; }
+
+.venueWarning { color: #784522; margin: 8px 0 0; line-height: 1.5; font-size: .8rem; }
