@@ -24,10 +24,10 @@ export function ShopCard({ candidate, config, children }: { candidate: ShopCandi
   if(candidate.source==='verified-pilot')return <article className={css.panel}>
     <p className={css.note}>実店舗の試用 · 公式情報</p><h3>{shop.name}</h3><p>{candidate.groupReason}</p>
     {mealVenue&&<p className={css.note}>{mealVenue.address} · {mealVenue.hoursLabel}</p>}
-    <details className={css.menu}><summary>公式メニューの価格例</summary><ul>{shop.menus.map(m=><li key={m.name}>
+    {shop.menus.length>0&&<details className={css.menu}><summary>公式メニューの価格例</summary><ul>{shop.menus.map(m=><li key={m.name}>
       <span>{m.name}<small>{formatDiscoveryPrice(config,m.price)}</small></span>
       <a href={m.evidence.source} target="_blank" rel="noreferrer">出典</a>
-    </li>)}</ul></details>
+    </li>)}</ul></details>}
     <a href={(mealVenue??uenoVenue(shop.id))?.officialUrl} target="_blank" rel="noreferrer">公式店舗情報</a>{children}
   </article>;
   const interior = interiorPhotos(shop)[0];

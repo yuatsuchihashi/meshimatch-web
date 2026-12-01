@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { freshAnswer, freshRestaurantPreferences } from '../instant/discovery';
 import type { ScheduleOption } from '../schedule';
-import { eligibleJiyugaokaMealSlot, jiyugaokaMealCandidates, jiyugaokaMealCatalog, jiyugaokaMealGenres, jiyugaokaMealVenue } from './jiyugaoka-restaurant';
+import { eligibleJiyugaokaMealSlot, retainedJiyugaokaSelection, jiyugaokaMealCandidates, jiyugaokaMealCatalog, jiyugaokaMealGenres, jiyugaokaMealVenue } from './jiyugaoka-restaurant';
 
 const config={areaId:'jiyugaoka',mode:'食事',radius:500,partySize:2,catalog:'jiyugaoka-real' as const};
 const slot:ScheduleOption={id:'dinner',date:'2026-12-05',period:'custom',start:'17:00',end:'18:00'};
@@ -13,7 +13,7 @@ const ids=(option:ScheduleOption|null=slot,budget='1500')=>candidates(option,bud
 
 describe('Freedom Hills real meal catalog (Jiyugaoka)',()=>{
   it('has real branch, coordinate, hours, menus and booking evidence without samples',()=>{
-    expect(ids()).toEqual(['ootoya-jiyugaoka-minami','saizeriya-jiyugaoka','matsuya-jiyugaoka']);
+    expect(ids()).toEqual(['ootoya-jiyugaoka-minami','matsuya-jiyugaoka']);
     expect(jiyugaokaMealCatalog).toHaveLength(4);
     expect(ids(slot,'10000')).not.toContain('gonzo-jiyugaoka');
     expect(jiyugaokaMealVenue('gonzo-jiyugaoka')?.reservationUrl).toContain('tablecheck.com');
@@ -27,29 +27,30 @@ describe('Freedom Hills real meal catalog (Jiyugaoka)',()=>{
     expect(candidates().every(candidate=>candidate.source==='verified-pilot'&&!candidate.shop.photos)).toBe(true);
   });
   it('keeps only verified dishes for price filters and never assumes dietary or heat safety',()=>{
-    expect(ids(slot,'399')).toEqual(['saizeriya-jiyugaoka']);
+    expect(ids(slot,'399')).toEqual([]);
+    expect(retainedJiyugaokaSelection('saizeriya-jiyugaoka')?.shop.menus).toEqual([]);
+    expect(retainedJiyugaokaSelection('saizeriya-jiyugaoka')?.groupReason).toContain('22時以降');
     expect(ids(slot,'299')).toEqual([]);
     expect(jiyugaokaMealCandidates(config,[answer(),{...answer(),diet:['vegetarian']}],slot,tz)).toEqual([]);
     expect(jiyugaokaMealCandidates(config,[answer(),{...answer(),heat:'1'}],slot,tz)).toEqual([]);
     expect(jiyugaokaMealCandidates({...config,radius:1},[answer(),answer()],slot,tz)).toEqual([]);
-    expect(jiyugaokaMealGenres(config,answer()).map(genre=>genre.id)).toEqual(['italian','pizza']);
+    expect(jiyugaokaMealGenres(config,answer()).map(genre=>genre.id)).toEqual([]);
   });
-  it('ranks a preferred cuisine via its verified menu items',()=>{
+  it('does not surface unverifiable branch pricing for a cuisine preference',()=>{
     const italian={...answer(),restaurant:{...freshRestaurantPreferences(),genres:['italian'],important:['italian']}};
-    expect(jiyugaokaMealCandidates(config,[italian,answer()],slot,tz).at(0)?.shopId)
-      .toBe('saizeriya-jiyugaoka');
+    expect(jiyugaokaMealCandidates(config,[italian,answer()],slot,tz).some(c=>c.shopId==='saizeriya-jiyugaoka')).toBe(false);
   });
   it('uses separate closing, food last order, and verified price windows without inventing an L.O.',()=>{
-    expect(ids({...slot,start:'21:29',end:'22:00'})).toHaveLength(3);
-    expect(ids({...slot,start:'21:30',end:'22:00'})).toEqual(['saizeriya-jiyugaoka','matsuya-jiyugaoka']);
-    expect(ids({...slot,date:'2026-12-04',start:'21:45',end:'22:50'})).toEqual(['saizeriya-jiyugaoka']);
+    expect(ids({...slot,start:'21:29',end:'22:00'})).toHaveLength(2);
+    expect(ids({...slot,start:'21:30',end:'22:00'})).toEqual(['matsuya-jiyugaoka']);
+    expect(ids({...slot,date:'2026-12-04',start:'21:45',end:'22:50'})).toEqual([]);
     expect(ids({...slot,date:'2026-12-04',start:'22:00',end:'22:50'})).toEqual([]);
     expect(eligibleJiyugaokaMealSlot({...slot,date:'2026-12-31'},tz)).toBe(false);
     expect(jiyugaokaMealCandidates(config,[answer(),answer()],slot,'UTC')).toEqual([]);
     expect(jiyugaokaMealVenue('saizeriya-jiyugaoka')?.standardHours.lastOrder).toBeNull();
   });
   it('can show real stores with no slot without guaranteeing event-time service or base price',()=>{
-    expect(ids(null)).toHaveLength(3);
+    expect(ids(null)).toHaveLength(2);
     expect(candidates(null).every(candidate=>candidate.groupReason.includes('集合時の営業・空席は未確認'))).toBe(true);
     expect(candidates(null).find(candidate=>candidate.shopId==='matsuya-jiyugaoka')?.groupReason).toContain('通常時間帯の価格');
   });

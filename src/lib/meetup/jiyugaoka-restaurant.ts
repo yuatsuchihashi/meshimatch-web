@@ -58,9 +58,10 @@ export const jiyugaokaMealCatalog: readonly Venue[] = [
     mapUrl: maps('サイゼリヤ 自由が丘店',saizeriyaAddress),
     coordinates: {lat:35.60680672,lng:139.66795804}, hoursLabel:'10:00〜23:00（L.O. 未確認）',
     standardHours:{opens:600,closes:1380,lastOrder:null}, types:['italian_restaurant','pizza_restaurant'],
+    budgetMatchBlocked:'公式の掲載価格は店舗によって異なり、自由が丘店の価格を確認できていません。',
     meals: [
-      meal('ミラノ風ドリア',300,'https://www.saizeriya.co.jp/menu-popular/2101/'),
-      meal('バッファローモッツァレラのマルゲリータピザ',400,'https://www.saizeriya.co.jp/menu-popular/2203/','pizza'),
+      meal('ミラノ風ドリア（全店参考の最低価格）',320,'https://www.saizeriya.co.jp/menu-popular/2101/'),
+      meal('バッファローモッツァレラのマルゲリータピザ（全店参考の最低価格）',420,'https://www.saizeriya.co.jp/menu-popular/2203/','pizza'),
     ],
     evidence: {address:evidence(saizeriya),hours:evidence(saizeriya),
       coordinates:evidence('https://www.mapion.co.jp/m2/35.60680672,139.66795804,16/poi=Ge938941-001')},
@@ -91,6 +92,13 @@ export const jiyugaokaMealCatalog: readonly Venue[] = [
   },
 ];
 export const jiyugaokaMealVenue = (id:string) => jiyugaokaMealCatalog.find(venue=>venue.id===id);
+/** Stored organizer decisions survive price-source changes, but cannot become new matches. */
+export function retainedJiyugaokaSelection(id:string|null):ShopCandidate | undefined {
+  if (id!=='saizeriya-jiyugaoka') return;
+  const venue=jiyugaokaMealVenue(id)!;
+  return {shopId:id,shop:{...asShop(venue),menus:[]},recommended:false,source:'verified-pilot',
+    groupReason:'確定済みのお店です。店舗の価格は未確認です。公式メニューの参考価格は320円から、22時以降は10%の深夜料金が加算されます。'};
+}
 const inRadius = (branch: Venue, radius: number) => distanceMeters(branch.coordinates,areas.jiyugaoka.center)<=radius;
 const asShop = (branch: Venue): DiscoveryShop => ({
   id:branch.id,name:branch.name,areaId:'jiyugaoka',menus:branch.meals,currency:'JPY',

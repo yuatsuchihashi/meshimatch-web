@@ -1,6 +1,6 @@
 import { planningStoreDirectory } from './planning-store-directory';
 import { eligibleUenoSlot, uenoCafeCandidates } from './meetup/real-cafe';
-import { jiyugaokaMealCandidates } from './meetup/jiyugaoka-restaurant';
+import { jiyugaokaMealCandidates, retainedJiyugaokaSelection } from './meetup/jiyugaoka-restaurant';
 import { uenoMealCandidates } from './meetup/real-restaurant';
 // Local-mode mutations are synchronous and atomically persisted within this server process.
 import crypto from 'node:crypto';
@@ -114,7 +114,9 @@ export function createShopPollStore(directory: string, schedules = scheduleStore
           participants.map(person => stored.answers[digest(person.id)]), context.dateOption, context.timezone)
         : shopShortlist(context.config, participants.map(person => stored.answers[digest(person.id)]), context.suggestions))
       : [];
-    return { ...context, participants, candidates, selectedShopId: stored.selectedShopId,
+    const retained=context.config.catalog==='jiyugaoka-real'&&!context.pendingArea
+      ? retainedJiyugaokaSelection(stored.selectedShopId) : undefined;
+    return { ...context, participants, candidates:retained?[...candidates,retained]:candidates, selectedShopId: stored.selectedShopId,
       updatedAt: stored.updatedAt ?? context.createdAt, shortlistVersion: digest((legacyContextKey ?? context.contextKey) + ':' + stored.revision) };
   }
 

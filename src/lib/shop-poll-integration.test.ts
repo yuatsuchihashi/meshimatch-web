@@ -249,7 +249,7 @@ describe('real Jiyugaoka rail-to-restaurant handoff', () => {
     const confirmation={action:'confirm',contextKey:shop.contextKey,shortlistVersion:after.shortlistVersion,token:date?.hostToken??hostToken};
     expect(after.candidates.some(candidate=>candidate.shopId==='gonzo-jiyugaoka')).toBe(false);
     expect(()=>shops.update(poll.id,{...confirmation,shopId:'gonzo-jiyugaoka'})).toThrow();
-    const chosen=after.candidates.find(candidate=>candidate.shopId===(linked?'saizeriya-jiyugaoka':'ootoya-jiyugaoka-minami'))!;
+    const chosen=after.candidates.find(candidate=>candidate.shopId==='ootoya-jiyugaoka-minami')!;
     expect(chosen).toBeTruthy();
     const final=shops.update(poll.id,{...confirmation,shopId:chosen.shopId}).poll;
     const invite=sharedShopInvitation(final);
@@ -257,6 +257,15 @@ describe('real Jiyugaoka rail-to-restaurant handoff', () => {
     expect(invite?.sample).toBeFalsy();
     expect(invite?.reservationUrl).toBeUndefined();
     expect(invite?.text).toContain('予約状況は幹事に確認');
+    // Simulate a decision saved before the Saizeriya price check changed.
+    const persisted=path.join(directory,'shops',poll.id+'.json');
+    const saved=JSON.parse(fs.readFileSync(persisted,'utf8'));
+    fs.writeFileSync(persisted,JSON.stringify({...saved,selectedShopId:'saizeriya-jiyugaoka'}));
+    const retained=shops.get(poll.id);
+    expect(retained.candidates.find(c=>c.shopId==='saizeriya-jiyugaoka')?.shop.menus).toEqual([]);
+    expect(sharedShopInvitation(retained)?.officialUrl).toContain('code=0968');
+    const reopened=shops.update(poll.id,{...confirmation,action:'reopen',shortlistVersion:retained.shortlistVersion}).poll;
+    expect(reopened.candidates.some(c=>c.shopId==='saizeriya-jiyugaoka')).toBe(false);
   });
 
   it('never permits the meal-only Jiyugaoka handoff in café mode',()=>{
